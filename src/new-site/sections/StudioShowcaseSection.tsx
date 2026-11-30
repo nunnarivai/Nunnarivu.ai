@@ -10,6 +10,17 @@ import {
   type ContactServiceOption,
 } from '../data/enterpriseData';
 import { useScrollReveal } from '../hooks/useScrollReveal';
+import { ColorGradingSlider } from '../components/ColorGradingSlider';
+import {
+  attemptSmartVideoPlay,
+  claimAudiblePlayback,
+  getSoundPreference,
+  registerMediaController,
+  releaseAudiblePlayback,
+  saveMediaPosition,
+  getSavedMediaPosition,
+  setSoundPreference,
+} from '../utils/mediaCoordinator';
 import styles from './StudioShowcaseSection.module.css';
 
 interface StudioShowcaseSectionProps {
@@ -234,7 +245,25 @@ export const StudioShowcaseSection: React.FC<StudioShowcaseSectionProps> = ({
   const [hoveredAdIdx, setHoveredAdIdx] = useState<number | null>(null);
 
   const [videoPlaying, setVideoPlaying] = useState(false);
-  const [videoMuted, setVideoMuted] = useState(true);
+  const [videoMuted, setVideoMuted] = useState(() => getSoundPreference() !== 'audible');
+
+  // Register Studio Showcase with the global single-active-audio coordinator
+  useEffect(() => {
+    return registerMediaController({
+      id: 'studio-showcase',
+      kind: 'video',
+      onRelinquishAudio: () => {
+        CINEMA_VIDEO_CONTROLS.forEach((ctrl) => {
+          const v = cinemaVideoRefs.current[ctrl.id];
+          if (v) v.muted = true;
+        });
+        if (panelVideoRef.current) {
+          panelVideoRef.current.muted = true;
+        }
+        setVideoMuted(true);
+      },
+    });
+  }, []);
 
   // Playback state & timestamp preservation keyed by stable asset IDs
   const playbackPositionsRef = useRef<Record<string, number>>({});
@@ -347,6 +376,7 @@ export const StudioShowcaseSection: React.FC<StudioShowcaseSectionProps> = ({
     if (!mediaKey || !vid) return;
     if (!Number.isNaN(vid.currentTime) && vid.currentTime > 0) {
       playbackPositionsRef.current[mediaKey] = vid.currentTime;
+      saveMediaPosition(`studio:${mediaKey}`, vid.currentTime);
     }
   }, []);
 
@@ -378,7 +408,8 @@ export const StudioShowcaseSection: React.FC<StudioShowcaseSectionProps> = ({
   // Restore saved timestamp safely (handles both ready & not-yet-loaded metadata)
   const seekAndMaybePlay = useCallback(
     (vid: HTMLVideoElement, mediaKey: string, shouldPlay: boolean, token: number) => {
-      const savedTime = playbackPositionsRef.current[mediaKey] ?? 0;
+      const savedTime =
+        playbackPositionsRef.current[mediaKey] ?? getSavedMediaPosition(`studio:${mediaKey}`);
 
       const applyTimeAndPlay = () => {
         if (playbackTokenRef.current !== token) return;
@@ -393,18 +424,20 @@ export const StudioShowcaseSection: React.FC<StudioShowcaseSectionProps> = ({
             // Ignore seek race before buffer ready
           }
         }
-        vid.muted = videoMuted;
         if (shouldPlay) {
-          const p = vid.play();
-          if (p) {
-            p.then(() => {
-              if (playbackTokenRef.current === token) setVideoPlaying(true);
-            }).catch(() => {
-              if (playbackTokenRef.current === token) setVideoPlaying(false);
-            });
-          }
+          const preferAudible = !isHoverPreviewing && getSoundPreference() !== 'muted';
+          attemptSmartVideoPlay(vid, {
+            id: 'studio-showcase',
+            preferAudible,
+            restoreSavedTime: false,
+          }).then((res) => {
+            if (playbackTokenRef.current !== token) return;
+            setVideoPlaying(res.started);
+            setVideoMuted(res.muted);
+          });
         } else {
           if (!vid.paused) vid.pause();
+          releaseAudiblePlayback('studio-showcase');
           setVideoPlaying(false);
         }
       };
@@ -419,7 +452,7 @@ export const StudioShowcaseSection: React.FC<StudioShowcaseSectionProps> = ({
         vid.addEventListener('loadedmetadata', onMeta, { once: true });
       }
     },
-    [videoMuted]
+    [isHoverPreviewing]
   );
 
   // Viewport IntersectionObserver (~50% visibility threshold; adapts cleanly on tall mobile layouts)
@@ -624,13 +657,26 @@ export const StudioShowcaseSection: React.FC<StudioShowcaseSectionProps> = ({
     if (!v) return;
     if (v.paused) {
       userPausedRef.current[mediaKey] = false;
+      const wantAudio = getSoundPreference() !== 'muted';
+      if (wantAudio) {
+        v.muted = false;
+        claimAudiblePlayback('studio-showcase');
+        setVideoMuted(false);
+      }
       v.play()
         .then(() => setVideoPlaying(true))
-        .catch(() => setVideoPlaying(false));
+        .catch(() => {
+          v.muted = true;
+          setVideoMuted(true);
+          v.play()
+            .then(() => setVideoPlaying(true))
+            .catch(() => setVideoPlaying(false));
+        });
     } else {
       saveVideoPosition(mediaKey, v);
       userPausedRef.current[mediaKey] = true;
       v.pause();
+      releaseAudiblePlayback('studio-showcase');
       setVideoPlaying(false);
     }
   };
@@ -638,8 +684,18 @@ export const StudioShowcaseSection: React.FC<StudioShowcaseSectionProps> = ({
   const toggleActiveMute = () => {
     const v = getActiveVideoElement();
     if (!v) return;
-    v.muted = !v.muted;
-    setVideoMuted(v.muted);
+    const nextMuted = !v.muted;
+    v.muted = nextMuted;
+    setVideoMuted(nextMuted);
+    setSoundPreference(nextMuted ? 'muted' : 'audible');
+    if (!nextMuted) {
+      claimAudiblePlayback('studio-showcase');
+      if (v.paused) {
+        v.play().then(() => setVideoPlaying(true)).catch(() => {});
+      }
+    } else {
+      releaseAudiblePlayback('studio-showcase');
+    }
   };
 
   const handleStudioTabKeyDown = (idx: number, e: React.KeyboardEvent) => {
@@ -796,30 +852,21 @@ export const StudioShowcaseSection: React.FC<StudioShowcaseSectionProps> = ({
                       );
                     })}
 
-                    {/* Multi-LUT Colour Grading stack */}
-                    {CINEMA_GRADING_PRESETS.map((preset, idx) => {
-                      const isActive = isGradingMode && idx === displayedGradingIdx;
-                      const isBacking =
-                        !isActive &&
-                        (backingControlId === 'color-grading' || committedControlId === 'color-grading') &&
-                        idx === committedGradingIdx;
-                      return (
-                        <img
-                          key={preset.id}
-                          src={preset.imageSrc}
-                          alt={preset.headline}
-                          aria-hidden={!isActive}
-                          className={`${styles.cinemaCrossfadeImg} ${
-                            isActive
-                              ? styles.cinemaCrossfadeImgVisible
-                              : isBacking
-                              ? styles.cinemaLayerBase
-                              : ''
-                          }`}
-                          loading="eager"
-                        />
-                      );
-                    })}
+                    {/* Multi-LUT Interactive Before/After Colour Grading Comparison Slider */}
+                    {isGradingMode && (
+                      <ColorGradingSlider
+                        presetId={activeGradingPreset.id}
+                        originalSrc={activeGradingPreset.imageSrc}
+                        gradedFilterCss={activeGradingPreset.gradedFilterCss}
+                        originalLabel="Original Colour"
+                        gradedLabel={activeGradingPreset.gradedLabel || activeGradingPreset.label}
+                        alt={activeGradingPreset.headline}
+                        stageTag={`Colour Grading · ${activeGradingPreset.label}`}
+                        aspectTag={activeGradingPreset.aspectTag}
+                        headline={activeGradingPreset.headline}
+                        caption={activeGradingPreset.caption}
+                      />
+                    )}
 
                     {/* Persistent mounted video elements for Film Sequence */}
                     {CINEMA_VIDEO_CONTROLS.map((ctrl) => {
@@ -864,12 +911,12 @@ export const StudioShowcaseSection: React.FC<StudioShowcaseSectionProps> = ({
                       );
                     })}
 
-                    {/* Caption & Controls Overlay (stays mounted at z=3; cleanly hidden under 2×2 grid) */}
+                    {/* Caption & Controls Overlay (stays mounted at z=3; cleanly hidden under 2×2 grid & Colour Grading slider) */}
                     <div
                       className={`${styles.cinemaFrameOverlay} ${
-                        isCameraMode ? styles.cinemaFrameOverlayHidden : ''
+                        isCameraMode || isGradingMode ? styles.cinemaFrameOverlayHidden : ''
                       }`}
-                      aria-hidden={isCameraMode}
+                      aria-hidden={isCameraMode || isGradingMode}
                     >
                       <div className={styles.cinemaBadgeRow}>
                         <span className={styles.stageTagPill}>
@@ -888,17 +935,29 @@ export const StudioShowcaseSection: React.FC<StudioShowcaseSectionProps> = ({
                           <h4>{displayHeadline}</h4>
                           <p>{displayCaption}</p>
                         </div>
-                        {activeControl.videoSrc && !isCameraMode && (
-                          <button
-                            type="button"
-                            className={styles.inlinePlayChip}
-                            data-testid="cinema-play-toggle"
-                            onClick={toggleActiveVideo}
-                            aria-label={videoPlaying ? 'Pause cinema preview' : 'Play cinema preview'}
-                          >
-                            {videoPlaying ? <Pause size={13} /> : <Play size={13} />}
-                            <span>{videoPlaying ? 'Pause' : 'Play'}</span>
-                          </button>
+                        {activeControl.videoSrc && !isCameraMode && !isGradingMode && (
+                          <div className={styles.cinemaActionChips}>
+                            <button
+                              type="button"
+                              className={styles.inlinePlayChip}
+                              data-testid="cinema-play-toggle"
+                              onClick={toggleActiveVideo}
+                              aria-label={videoPlaying ? 'Pause cinema preview' : 'Play cinema preview'}
+                            >
+                              {videoPlaying ? <Pause size={13} /> : <Play size={13} />}
+                              <span>{videoPlaying ? 'Pause' : 'Play'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.inlinePlayChip}
+                              data-testid="cinema-mute-toggle"
+                              onClick={toggleActiveMute}
+                              aria-label={videoMuted ? 'Unmute cinema preview' : 'Mute cinema preview'}
+                            >
+                              {videoMuted ? <VolumeX size={13} /> : <Volume2 size={13} />}
+                              <span>{videoMuted ? 'Unmute' : 'Mute'}</span>
+                            </button>
+                          </div>
                         )}
                       </div>
                     </div>
@@ -1133,15 +1192,26 @@ export const StudioShowcaseSection: React.FC<StudioShowcaseSectionProps> = ({
                     >
                       <source src={activeChar.src} type="video/mp4" />
                     </video>
-                    <button
-                      type="button"
-                      className={styles.videoFloatingBtn}
-                      onClick={toggleActiveVideo}
-                      aria-label={videoPlaying ? 'Pause character video' : 'Play character video'}
-                    >
-                      {videoPlaying ? <Pause size={14} /> : <Play size={14} />}
-                      <span>{videoPlaying ? 'Pause Motion' : 'Play Motion'}</span>
-                    </button>
+                    <div className={styles.videoFloatingRow}>
+                      <button
+                        type="button"
+                        className={styles.videoFloatingBtnInline}
+                        onClick={toggleActiveVideo}
+                        aria-label={videoPlaying ? 'Pause character video' : 'Play character video'}
+                      >
+                        {videoPlaying ? <Pause size={14} /> : <Play size={14} />}
+                        <span>{videoPlaying ? 'Pause Motion' : 'Play Motion'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.videoFloatingBtnInline}
+                        onClick={toggleActiveMute}
+                        aria-label={videoMuted ? 'Unmute character video' : 'Mute character video'}
+                      >
+                        {videoMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+                        <span>{videoMuted ? 'Unmute' : 'Mute'}</span>
+                      </button>
+                    </div>
                   </>
                 ) : (
                   <img
@@ -1231,15 +1301,26 @@ export const StudioShowcaseSection: React.FC<StudioShowcaseSectionProps> = ({
                 >
                   <source src={activeProd.videoSrc} type="video/mp4" />
                 </video>
-                <button
-                  type="button"
-                  className={styles.videoFloatingBtn}
-                  onClick={toggleActiveVideo}
-                  aria-label={videoPlaying ? 'Pause production clip' : 'Play production clip'}
-                >
-                  {videoPlaying ? <Pause size={14} /> : <Play size={14} />}
-                  <span>{videoPlaying ? 'Pause Preview' : 'Play Preview'}</span>
-                </button>
+                <div className={styles.videoFloatingRow}>
+                  <button
+                    type="button"
+                    className={styles.videoFloatingBtnInline}
+                    onClick={toggleActiveVideo}
+                    aria-label={videoPlaying ? 'Pause production clip' : 'Play production clip'}
+                  >
+                    {videoPlaying ? <Pause size={14} /> : <Play size={14} />}
+                    <span>{videoPlaying ? 'Pause Preview' : 'Play Preview'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.videoFloatingBtnInline}
+                    onClick={toggleActiveMute}
+                    aria-label={videoMuted ? 'Unmute production clip' : 'Mute production clip'}
+                  >
+                    {videoMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+                    <span>{videoMuted ? 'Unmute' : 'Mute'}</span>
+                  </button>
+                </div>
               </div>
 
               <div className={styles.panelSideControls}>
@@ -1350,13 +1431,25 @@ export const StudioShowcaseSection: React.FC<StudioShowcaseSectionProps> = ({
               <div className={styles.formatPreviewStage}>
                 <div
                   className={styles.formatPreviewFrame}
+                  data-testid="marketing-preview-frame"
+                  data-format={activeFormat.id}
+                  data-visual={activeMktVisual.id}
                   style={{ aspectRatio: activeFormat.ratio }}
                 >
+                  {/* Subtle theme-matched ambient studio backdrop prevents harsh bars on mismatched ratios */}
+                  <img
+                    src={activeMktVisual.src}
+                    alt=""
+                    aria-hidden="true"
+                    className={styles.formatAmbientBackdrop}
+                  />
+                  {/* Complete uncropped foreground subject (face, head, eyes, and jewellery 100% visible) */}
                   <img
                     key={activeMktVisual.id}
                     src={activeMktVisual.src}
                     alt={`${activeMktVisual.label} in ${activeFormat.label}`}
-                    className={`${styles.panelImg} ${styles.studioMediaFade}`}
+                    className={`${styles.formatForegroundImg} ${styles.studioMediaFade}`}
+                    data-testid="marketing-preview-img"
                     loading="eager"
                   />
                   <span className={styles.formatBadge}>

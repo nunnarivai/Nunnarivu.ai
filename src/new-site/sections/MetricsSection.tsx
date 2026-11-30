@@ -51,6 +51,76 @@ const WireframeGlobe: React.FC = () => (
   </svg>
 );
 
+/**
+ * Uncropped responsive Characters & Worlds continuity board (Stage 02):
+ * Displays all 5 full-resolution character turnarounds, courtyard environment,
+ * and wooden dummy prop at their natural proportions with object-fit: contain
+ * so heads, faces, hands, costumes, legs, and feet are 100% visible on every viewport.
+ */
+const CharactersWorldBoard: React.FC = () => (
+  <div
+    className={styles.charWorldBoard}
+    data-testid="characters-worlds-board"
+    aria-label="Characters & Worlds complete uncropped turnaround and environment board"
+  >
+    <figure className={`${styles.cwTile} ${styles.cwTileWarrior}`}>
+      <img
+        src="/assets/new-site/enterprise/media-v2/images/img-warrior-turnaround-v2.webp"
+        alt="Complete full-body and portrait turnaround sheet of the rugged martial arts mentor"
+        className={styles.cwImg}
+        loading="eager"
+      />
+      <figcaption className={styles.cwBadge}>Character Turnaround</figcaption>
+    </figure>
+
+    <div className={styles.cwRightCol}>
+      <div className={styles.cwTopRow}>
+        <figure className={`${styles.cwTile} ${styles.cwTileWorld}`}>
+          <img
+            src="/assets/new-site/enterprise/media-v2/images/img-temple-courtyard-v2.webp"
+            alt="Sunlit pillared South Indian stone courtyard world environment"
+            className={styles.cwImg}
+            loading="eager"
+          />
+          <figcaption className={styles.cwBadge}>World Environment</figcaption>
+        </figure>
+
+        <figure className={`${styles.cwTile} ${styles.cwTileProp}`}>
+          <img
+            src="/assets/new-site/enterprise/media-v2/images/img-wooden-dummy-v2.webp"
+            alt="Complete rustic Wing Chun wooden training dummy prop study"
+            className={styles.cwImg}
+            loading="eager"
+          />
+          <figcaption className={styles.cwBadge}>Hero Prop</figcaption>
+        </figure>
+      </div>
+
+      <div className={styles.cwBottomRow}>
+        <figure className={`${styles.cwTile} ${styles.cwTileYouth}`}>
+          <img
+            src="/assets/new-site/enterprise/media-v2/images/img-courtyard-boy-v2.webp"
+            alt="Complete young protagonist character study showing face, full body, hands, and feet"
+            className={styles.cwImg}
+            loading="eager"
+          />
+          <figcaption className={styles.cwBadge}>Young Protagonist</figcaption>
+        </figure>
+
+        <figure className={`${styles.cwTile} ${styles.cwTileTrainees}`}>
+          <img
+            src="/assets/new-site/enterprise/media-v2/images/img-three-trainees-v2.webp"
+            alt="Complete ensemble turnaround of three young trainees in rustic martial arts attire"
+            className={styles.cwImg}
+            loading="eager"
+          />
+          <figcaption className={styles.cwBadge}>Cast &amp; Wardrobe Continuity</figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+);
+
 export const MetricsSection: React.FC<MetricsSectionProps> = ({ onRequestService }) => {
   const sectionRef = useRef<HTMLElement | null>(null);
   const workflowRef = useRef<HTMLDivElement | null>(null);
@@ -339,9 +409,26 @@ export const MetricsSection: React.FC<MetricsSectionProps> = ({ onRequestService
               )}
             </div>
 
-            <div className={styles.workflowPreviewFrame}>
+            <div
+              className={`${styles.workflowPreviewFrame} ${
+                activeStage.id === 'character-world' ? styles.workflowPreviewFrameExpanded : ''
+              }`}
+            >
               {ENTERPRISE_WORKFLOW_STAGES.map((stage, idx) => {
                 const isVisible = idx === activeWorkflowIdx;
+                if (stage.id === 'character-world') {
+                  return (
+                    <div
+                      key={stage.id}
+                      aria-hidden={!isVisible}
+                      className={`${styles.workflowCustomLayer} ${
+                        isVisible ? styles.workflowPreviewImgActive : ''
+                      }`}
+                    >
+                      <CharactersWorldBoard />
+                    </div>
+                  );
+                }
                 return (
                   <img
                     key={stage.id}
@@ -441,13 +528,21 @@ export const MetricsSection: React.FC<MetricsSectionProps> = ({ onRequestService
                           <ArrowRight size={14} />
                         </button>
                       )}
-                      <div className={styles.accordionPreviewFrame}>
-                        <img
-                          src={st.imageSrc}
-                          alt={st.imageAlt}
-                          className={styles.accordionPreviewImg}
-                          loading={idx === 0 ? 'eager' : 'lazy'}
-                        />
+                      <div
+                        className={`${styles.accordionPreviewFrame} ${
+                          st.id === 'character-world' ? styles.accordionPreviewFrameAuto : ''
+                        }`}
+                      >
+                        {st.id === 'character-world' ? (
+                          <CharactersWorldBoard />
+                        ) : (
+                          <img
+                            src={st.imageSrc}
+                            alt={st.imageAlt}
+                            className={styles.accordionPreviewImg}
+                            loading={idx === 0 ? 'eager' : 'lazy'}
+                          />
+                        )}
                       </div>
                     </div>
                   </div>

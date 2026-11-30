@@ -26,6 +26,16 @@ import {
 } from '../data/enterpriseData';
 import { useScrollReveal } from '../hooks/useScrollReveal';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import {
+  attemptSmartVideoPlay,
+  claimAudiblePlayback,
+  getSavedMediaPosition,
+  getSoundPreference,
+  registerMediaController,
+  releaseAudiblePlayback,
+  saveMediaPosition,
+  setSoundPreference,
+} from '../utils/mediaCoordinator';
 import styles from './CreativeShowcaseSection.module.css';
 
 interface CreativeShowcaseSectionProps {
@@ -71,14 +81,15 @@ export const CreativeShowcaseSection: React.FC<CreativeShowcaseSectionProps> = (
   const [imageIdx, setImageIdx] = useState(0);
   const [voiceIdx, setVoiceIdx] = useState(0);
 
-  // Video player state
+  // Video player state (viewport-aware autoplay + manual pause respect + sound preference)
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const [hasStartedVideo, setHasStartedVideo] = useState(false);
-  const [isVideoMuted, setIsVideoMuted] = useState(true);
+  const [isVideoMuted, setIsVideoMuted] = useState(() => getSoundPreference() !== 'audible');
   const [videoProgress, setVideoProgress] = useState(0);
   const [videoDuration, setVideoDuration] = useState(0);
   const [videoLoading, setVideoLoading] = useState(false);
   const [videoError, setVideoError] = useState(false);
+  const userPausedVideosRef = useRef<Record<string, boolean>>({});
 
   // Timed progress (for Image slideshow & Audio visual preview)
   const [slideProgress, setSlideProgress] = useState(0);
@@ -275,28 +286,97 @@ export const CreativeShowcaseSection: React.FC<CreativeShowcaseSectionProps> = (
     };
   }, [activeVideoItem?.videoSrc]);
 
-  // Manage muted video playback strictly based on viewport + tab visibility + active category
+  // Register Video & Voice players with the global single-active-audio coordinator
+  useEffect(() => {
+    const unregisterVideo = registerMediaController({
+      id: 'creative-showcase-video',
+      kind: 'video',
+      onRelinquishAudio: () => {
+        const v = videoRef.current;
+        if (v) v.muted = true;
+        setIsVideoMuted(true);
+      },
+    });
+    const unregisterAudio = registerMediaController({
+      id: 'creative-showcase-audio',
+      kind: 'audio',
+      onRelinquishAudio: () => {
+        const a = audioRef.current;
+        if (a && !a.paused) a.pause();
+        setIsAudioPlaying(false);
+      },
+    });
+    return () => {
+      unregisterVideo();
+      unregisterAudio();
+    };
+  }, []);
+
+  // Viewport-aware automatic video playback:
+  // - Starts automatically when section enters viewport (no Play click required)
+  // - Pauses & saves timestamp when leaving viewport or tab hidden
+  // - Resumes from exact saved timestamp when returning
+  // - Strictly respects manual user pause per clip
   useEffect(() => {
     const video = videoRef.current;
     if (!video || current.mediaType !== 'video-playlist' || !activeVideoItem) return;
     // Never interrupt or override user's play/pause state while in fullscreen
     if (isFullscreen) return;
 
-    const shouldPlay = inView && tabVisible && !reducedMotion && autoSequence;
+    const clipKey = `creative:${activeVideoItem.videoSrc}`;
+    const manuallyPaused = Boolean(userPausedVideosRef.current[clipKey]);
+    const shouldPlay = inView && tabVisible && !reducedMotion && !manuallyPaused;
+
     if (shouldPlay) {
-      video.muted = isVideoMuted;
-      const p = video.play();
-      if (p) {
-        p.then(() => {
-          setIsVideoPlaying(true);
-          setHasStartedVideo(true);
-        }).catch(() => setIsVideoPlaying(false));
+      let cancelled = false;
+      const runPlay = () => {
+        if (cancelled) return;
+        const saved = getSavedMediaPosition(clipKey);
+        if (
+          saved > 0 &&
+          Math.abs(video.currentTime - saved) > 0.25 &&
+          (!Number.isFinite(video.duration) || saved < video.duration - 0.25)
+        ) {
+          try {
+            video.currentTime = saved;
+          } catch {
+            // Ignore seek race
+          }
+        }
+        attemptSmartVideoPlay(video, {
+          id: 'creative-showcase-video',
+          preferAudible: getSoundPreference() !== 'muted',
+          restoreSavedTime: false,
+        }).then((res) => {
+          if (cancelled) return;
+          setIsVideoMuted(res.muted);
+          if (res.started) {
+            setIsVideoPlaying(true);
+            setHasStartedVideo(true);
+          } else {
+            setIsVideoPlaying(false);
+          }
+        });
+      };
+
+      if (video.readyState >= 1) {
+        runPlay();
+      } else {
+        video.addEventListener('loadedmetadata', runPlay, { once: true });
       }
-    } else if (!inView || !tabVisible) {
+      return () => {
+        cancelled = true;
+        video.removeEventListener('loadedmetadata', runPlay);
+      };
+    }
+
+    if (!inView || !tabVisible) {
+      if (video.currentTime > 0) saveMediaPosition(clipKey, video.currentTime);
       if (!video.paused) video.pause();
+      releaseAudiblePlayback('creative-showcase-video');
       setIsVideoPlaying(false);
     }
-  }, [inView, tabVisible, reducedMotion, autoSequence, isFullscreen, current.mediaType, activeVideoItem, isVideoMuted]);
+  }, [inView, tabVisible, reducedMotion, isFullscreen, current.mediaType, activeVideoItem]);
 
   // Pause audio if user scrolls away or hides tab
   useEffect(() => {
@@ -346,16 +426,36 @@ export const CreativeShowcaseSection: React.FC<CreativeShowcaseSectionProps> = (
 
   const toggleVideoPlay = () => {
     const v = videoRef.current;
-    if (!v) return;
+    if (!v || !activeVideoItem) return;
+    const clipKey = `creative:${activeVideoItem.videoSrc}`;
     if (v.paused) {
+      userPausedVideosRef.current[clipKey] = false;
+      const wantAudio = getSoundPreference() !== 'muted';
+      if (wantAudio) {
+        v.muted = false;
+        setIsVideoMuted(false);
+        claimAudiblePlayback('creative-showcase-video');
+      }
       v.play()
         .then(() => {
           setIsVideoPlaying(true);
           setHasStartedVideo(true);
         })
-        .catch(() => setIsVideoPlaying(false));
+        .catch(() => {
+          v.muted = true;
+          setIsVideoMuted(true);
+          v.play()
+            .then(() => {
+              setIsVideoPlaying(true);
+              setHasStartedVideo(true);
+            })
+            .catch(() => setIsVideoPlaying(false));
+        });
     } else {
+      if (v.currentTime > 0) saveMediaPosition(clipKey, v.currentTime);
+      userPausedVideosRef.current[clipKey] = true;
       v.pause();
+      releaseAudiblePlayback('creative-showcase-video');
       setIsVideoPlaying(false);
       if (!isFullscreen) setAutoSequence(false);
     }
@@ -364,8 +464,21 @@ export const CreativeShowcaseSection: React.FC<CreativeShowcaseSectionProps> = (
   const toggleVideoMute = () => {
     const v = videoRef.current;
     if (!v) return;
-    v.muted = !v.muted;
-    setIsVideoMuted(v.muted);
+    const nextMuted = !v.muted;
+    v.muted = nextMuted;
+    setIsVideoMuted(nextMuted);
+    setSoundPreference(nextMuted ? 'muted' : 'audible');
+    if (!nextMuted) {
+      claimAudiblePlayback('creative-showcase-video');
+      if (v.paused) {
+        v.play().then(() => {
+          setIsVideoPlaying(true);
+          setHasStartedVideo(true);
+        }).catch(() => {});
+      }
+    } else {
+      releaseAudiblePlayback('creative-showcase-video');
+    }
   };
 
   const toggleVideoFullscreen = async () => {
@@ -472,9 +585,11 @@ export const CreativeShowcaseSection: React.FC<CreativeShowcaseSectionProps> = (
       audio.src = samples[idx].src;
       audio.load();
       setVoiceIdx(idx);
+      claimAudiblePlayback('creative-showcase-audio');
       const p = audio.play();
       if (p) {
         p.then(() => setIsAudioPlaying(true)).catch(() => {
+          releaseAudiblePlayback('creative-showcase-audio');
           setIsAudioPlaying(false);
         });
       }
@@ -500,11 +615,16 @@ export const CreativeShowcaseSection: React.FC<CreativeShowcaseSectionProps> = (
     }
     if (a.paused) {
       setAutoSequence(false);
+      claimAudiblePlayback('creative-showcase-audio');
       a.play()
         .then(() => setIsAudioPlaying(true))
-        .catch(() => setIsAudioPlaying(false));
+        .catch(() => {
+          releaseAudiblePlayback('creative-showcase-audio');
+          setIsAudioPlaying(false);
+        });
     } else {
       a.pause();
+      releaseAudiblePlayback('creative-showcase-audio');
       setIsAudioPlaying(false);
     }
   };
@@ -683,7 +803,11 @@ export const CreativeShowcaseSection: React.FC<CreativeShowcaseSectionProps> = (
                         onLoadedMetadata={(e) => setVideoDuration(e.currentTarget.duration || 0)}
                         onTimeUpdate={(e) => {
                           const d = e.currentTarget.duration;
-                          if (d > 0) setVideoProgress((e.currentTarget.currentTime / d) * 100);
+                          const ct = e.currentTarget.currentTime;
+                          if (activeVideoItem && ct > 0) {
+                            saveMediaPosition(`creative:${activeVideoItem.videoSrc}`, ct);
+                          }
+                          if (d > 0) setVideoProgress((ct / d) * 100);
                         }}
                         onEnded={() => {
                           if (autoSequence && !isFullscreen) {

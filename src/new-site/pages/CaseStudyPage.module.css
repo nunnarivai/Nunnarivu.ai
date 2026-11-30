@@ -164,7 +164,8 @@
 .heroMedia {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  background: #141022;
   display: block;
 }
 
@@ -180,15 +181,22 @@ video.heroMedia {
   background: #000000;
 }
 
-.heroFullscreenBtn {
+.heroOverlayActions {
   position: absolute;
   top: 14px;
   right: 14px;
   z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.heroAudioBtn,
+.heroFullscreenBtn {
   height: 34px;
   padding-inline: 12px;
   border-radius: 999px;
-  background: rgba(18, 15, 28, 0.82);
+  background: rgba(18, 15, 28, 0.84);
   backdrop-filter: blur(8px);
   border: 1px solid rgba(184, 167, 255, 0.34);
   color: #ffffff;
@@ -197,11 +205,18 @@ video.heroMedia {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: background-color 0.16s ease, border-color 0.16s ease;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
+.heroAudioBtnPulse {
+  border-color: rgba(223, 186, 131, 0.72);
+  color: var(--btn-gold);
+}
+
+.heroAudioBtn:hover,
 .heroFullscreenBtn:hover {
-  background: rgba(45, 32, 69, 0.92);
+  background: rgba(45, 32, 69, 0.94);
   border-color: var(--btn-gold);
   color: var(--btn-gold);
 }
@@ -325,7 +340,8 @@ video.heroMedia {
 .galleryMedia {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  background: #141022;
   display: block;
 }
 
@@ -392,7 +408,9 @@ video.galleryMedia {
 .relatedThumb {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  background: #141022;
+  display: block;
 }
 
 .relatedBody {

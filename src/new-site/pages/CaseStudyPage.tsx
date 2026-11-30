@@ -1,12 +1,31 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, CheckCircle2, Sparkles, Maximize2, Minimize2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Sparkles,
+  Maximize2,
+  Minimize2,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import {
   getCaseStudyBySlug,
   PORTFOLIO_CASE_STUDIES,
 } from '../data/portfolioData';
 import type { ContactServiceOption } from '../data/enterpriseData';
 import { usePageMeta } from '../../hooks/usePageMeta';
+import { useReducedMotion } from '../hooks/useReducedMotion';
+import {
+  attemptSmartVideoPlay,
+  claimAudiblePlayback,
+  getSoundPreference,
+  registerMediaController,
+  releaseAudiblePlayback,
+  saveMediaPosition,
+  setSoundPreference,
+} from '../utils/mediaCoordinator';
 import { MegaFooter } from '../sections/MegaFooter';
 import { BrandLogo } from '../../components/common/BrandLogo';
 import styles from './CaseStudyPage.module.css';
@@ -21,8 +40,154 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onSelectService })
   const study = getCaseStudyBySlug(slug);
   const heroFrameRef = useRef<HTMLDivElement | null>(null);
   const heroVideoRef = useRef<HTMLVideoElement | null>(null);
+  const galleryVideoRefs = useRef<Record<number, HTMLVideoElement | null>>({});
   const scrollBeforeFsRef = useRef<number | null>(null);
+  const userPausedHeroRef = useRef<boolean>(false);
+  const programmaticPauseRef = useRef<boolean>(false);
+  const reducedMotion = useReducedMotion();
   const [isHeroFullscreen, setIsHeroFullscreen] = useState(false);
+  const [heroInView, setHeroInView] = useState(true);
+  const [tabVisible, setTabVisible] = useState(
+    () => (typeof document !== 'undefined' ? document.visibilityState === 'visible' : true)
+  );
+  const [heroMuted, setHeroMuted] = useState(() => getSoundPreference() === 'muted');
+  const [heroPlaying, setHeroPlaying] = useState(false);
+
+  const heroControllerId = `case-study-hero:${study?.slug ?? 'none'}`;
+
+  // Reset manual pause flag when switching case studies
+  useEffect(() => {
+    userPausedHeroRef.current = false;
+    setHeroPlaying(false);
+    setHeroMuted(getSoundPreference() === 'muted');
+  }, [slug]);
+
+  // Register hero & gallery video controllers with the global single-active-audio coordinator
+  useEffect(() => {
+    if (!study) return;
+    const unregisters: Array<() => void> = [];
+    unregisters.push(
+      registerMediaController({
+        id: heroControllerId,
+        kind: 'video',
+        onRelinquishAudio: () => {
+          const v = heroVideoRef.current;
+          if (v) {
+            v.muted = true;
+          }
+          setHeroMuted(true);
+        },
+      })
+    );
+    study.gallery.forEach((item, idx) => {
+      if (item.type !== 'video') return;
+      unregisters.push(
+        registerMediaController({
+          id: `case-study-gallery:${study.slug}:${idx}`,
+          kind: 'video',
+          onRelinquishAudio: () => {
+            const gv = galleryVideoRefs.current[idx];
+            if (gv && !gv.paused) {
+              gv.pause();
+            }
+          },
+        })
+      );
+    });
+    return () => {
+      unregisters.forEach((fn) => fn());
+      releaseAudiblePlayback(heroControllerId);
+    };
+  }, [study, heroControllerId]);
+
+  // Track hero video viewport visibility (pauses when scrolled out, resumes when returning)
+  useEffect(() => {
+    const el = heroFrameRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        setHeroInView(entry.isIntersecting && entry.intersectionRatio >= 0.2);
+      },
+      { threshold: [0, 0.2, 0.45] }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [slug]);
+
+  // Track browser tab visibility
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const onVis = () => setTabVisible(document.visibilityState === 'visible');
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
+  // Automatic viewport-based playback for project detail hero video:
+  // - Starts automatically when page opens and video is visible
+  // - Attempts audible playback when permitted & not explicitly muted; falls back to muted + Unmute button
+  // - Pauses & saves timestamp when leaving viewport or tab hidden; resumes from saved position
+  // - Respects explicit manual user pause
+  useEffect(() => {
+    const vid = heroVideoRef.current;
+    if (!vid || !study?.heroVideo) return;
+    if (isHeroFullscreen) return;
+
+    const shouldPlay = heroInView && tabVisible && !reducedMotion && !userPausedHeroRef.current;
+    if (shouldPlay) {
+      let cancelled = false;
+      const runPlay = () => {
+        if (cancelled) return;
+        attemptSmartVideoPlay(vid, {
+          id: heroControllerId,
+          preferAudible: getSoundPreference() !== 'muted',
+          restoreSavedTime: true,
+        }).then((res) => {
+          if (cancelled) return;
+          setHeroMuted(res.muted);
+          setHeroPlaying(res.started);
+        });
+      };
+
+      if (vid.readyState >= 1) {
+        runPlay();
+      } else {
+        vid.addEventListener('loadedmetadata', runPlay, { once: true });
+      }
+      return () => {
+        cancelled = true;
+        vid.removeEventListener('loadedmetadata', runPlay);
+      };
+    }
+
+    if (!heroInView || !tabVisible) {
+      if (vid.currentTime > 0) saveMediaPosition(heroControllerId, vid.currentTime);
+      if (!vid.paused) {
+        programmaticPauseRef.current = true;
+        vid.pause();
+      }
+      releaseAudiblePlayback(heroControllerId);
+      setHeroPlaying(false);
+    }
+  }, [heroInView, tabVisible, reducedMotion, isHeroFullscreen, study?.heroVideo, heroControllerId]);
+
+  const handleToggleHeroMute = () => {
+    const vid = heroVideoRef.current;
+    if (!vid) return;
+    const nextMuted = !vid.muted;
+    vid.muted = nextMuted;
+    vid.volume = 1;
+    setHeroMuted(nextMuted);
+    setSoundPreference(nextMuted ? 'muted' : 'audible');
+    if (!nextMuted) {
+      claimAudiblePlayback(heroControllerId);
+      if (vid.paused) {
+        userPausedHeroRef.current = false;
+        vid.play().then(() => setHeroPlaying(true)).catch(() => {});
+      }
+    } else {
+      releaseAudiblePlayback(heroControllerId);
+    }
+  };
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -222,20 +387,62 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onSelectService })
                     controls
                     playsInline
                     preload="metadata"
+                    data-testid="case-study-hero-video"
+                    onTimeUpdate={(e) => {
+                      if (e.currentTarget.currentTime > 0) {
+                        saveMediaPosition(heroControllerId, e.currentTarget.currentTime);
+                      }
+                    }}
+                    onPlay={(e) => {
+                      userPausedHeroRef.current = false;
+                      setHeroPlaying(true);
+                      if (!e.currentTarget.muted) {
+                        claimAudiblePlayback(heroControllerId);
+                      }
+                    }}
+                    onPause={() => {
+                      if (programmaticPauseRef.current) {
+                        programmaticPauseRef.current = false;
+                      } else {
+                        userPausedHeroRef.current = true;
+                      }
+                      setHeroPlaying(false);
+                      releaseAudiblePlayback(heroControllerId);
+                    }}
+                    onVolumeChange={(e) => {
+                      const isMutedNow = e.currentTarget.muted || e.currentTarget.volume === 0;
+                      setHeroMuted(isMutedNow);
+                      if (!isMutedNow && !e.currentTarget.paused) {
+                        claimAudiblePlayback(heroControllerId);
+                        setSoundPreference('audible');
+                      }
+                    }}
                   >
                     <source src={study.heroVideo} type="video/mp4" />
                   </video>
-                  <button
-                    type="button"
-                    className={styles.heroFullscreenBtn}
-                    onClick={handleToggleHeroFullscreen}
-                    aria-label={isHeroFullscreen ? 'Exit fullscreen' : 'Open case study video fullscreen'}
-                    title={isHeroFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
-                    data-testid="case-study-fullscreen-btn"
-                  >
-                    {isHeroFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-                    <span>{isHeroFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
-                  </button>
+                  <div className={styles.heroOverlayActions}>
+                    <button
+                      type="button"
+                      className={`${styles.heroAudioBtn} ${heroMuted && heroPlaying ? styles.heroAudioBtnPulse : ''}`}
+                      onClick={handleToggleHeroMute}
+                      aria-label={heroMuted ? 'Unmute project video audio' : 'Mute project video audio'}
+                      data-testid="case-study-audio-toggle"
+                    >
+                      {heroMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+                      <span>{heroMuted ? 'Unmute Audio' : 'Audio On'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.heroFullscreenBtn}
+                      onClick={handleToggleHeroFullscreen}
+                      aria-label={isHeroFullscreen ? 'Exit fullscreen' : 'Open case study video fullscreen'}
+                      title={isHeroFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+                      data-testid="case-study-fullscreen-btn"
+                    >
+                      {isHeroFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+                      <span>{isHeroFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
+                    </button>
+                  </div>
                 </>
               ) : (
                 <img
@@ -302,11 +509,17 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onSelectService })
                   <div className={styles.galleryMediaWrap}>
                     {item.type === 'video' ? (
                       <video
+                        ref={(el) => {
+                          galleryVideoRefs.current[idx] = el;
+                        }}
                         className={styles.galleryMedia}
                         poster={item.poster}
                         controls
                         playsInline
                         preload="metadata"
+                        onPlay={() => {
+                          claimAudiblePlayback(`case-study-gallery:${study.slug}:${idx}`);
+                        }}
                       >
                         <source src={item.src} type="video/mp4" />
                       </video>

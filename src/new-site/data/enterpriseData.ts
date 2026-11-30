@@ -632,6 +632,8 @@ export interface CinemaSubPreset {
   caption: string;
   aspectTag: string;
   imageSrc: string;
+  gradedLabel?: string;
+  gradedFilterCss?: string;
 }
 
 export const CINEMA_LIGHTING_PRESETS: CinemaSubPreset[] = [
@@ -665,26 +667,32 @@ export const CINEMA_GRADING_PRESETS: CinemaSubPreset[] = [
   {
     id: 'monochrome-lut',
     label: 'Monochrome Silver',
-    headline: 'High-contrast black-and-white editorial film grade',
-    caption: 'Crisp tonal separation from the SK Super TMT monochrome classroom drama.',
-    aspectTag: 'B&W Cinema Grade',
-    imageSrc: '/assets/new-site/enterprise/media-v2/images/img-sk-exam-hero-v2.webp',
+    gradedLabel: 'Monochrome Grade',
+    headline: 'Original colour to high-contrast silver monochrome film grade',
+    caption: 'Drag the divider to compare genuine sunlit colour footage against a theatrical high-contrast black-and-white cinema grade.',
+    aspectTag: 'Before / After · B&W LUT',
+    imageSrc: '/assets/new-site/enterprise/media-v2/images/poster-courtyard-v3.webp',
+    gradedFilterCss: 'grayscale(100%) contrast(1.24) brightness(1.03)',
   },
   {
     id: 'golden-amber-lut',
     label: 'Golden Epic Amber',
-    headline: 'Warm theatrical gold and teal maritime contrast',
-    caption: 'Rich amber highlights paired with deep ocean shadows from the Chola maritime fleet.',
-    aspectTag: 'Amber / Teal Epic LUT',
+    gradedLabel: 'Golden Epic Amber',
+    headline: 'Warm theatrical gold and deep maritime contrast grade',
+    caption: 'Compare the original Chola maritime fleet colour plate against a rich amber-gold theatrical cinema LUT.',
+    aspectTag: 'Before / After · Amber LUT',
     imageSrc: '/assets/new-site/enterprise/media-v2/images/img-tiger-fleet-v2.webp',
+    gradedFilterCss: 'sepia(0.32) saturate(1.48) contrast(1.14) hue-rotate(-8deg) brightness(1.03)',
   },
   {
     id: 'indigo-twilight-lut',
     label: 'Twilight Violet Grade',
-    headline: 'Atmospheric twilight colour palette with luminous golds',
-    caption: 'Deep dusky shadows lifted by warm temple lantern accents for evening sequences.',
-    aspectTag: 'Twilight Cinema LUT',
+    gradedLabel: 'Twilight Violet Grade',
+    headline: 'Atmospheric twilight violet shadows with luminous highlights',
+    caption: 'Compare the original temple cityscape frame against a moody dusk indigo-violet evening cinema grade.',
+    aspectTag: 'Before / After · Twilight LUT',
     imageSrc: '/assets/new-site/enterprise/media-v2/images/img-temple-twilight-v2.webp',
+    gradedFilterCss: 'saturate(1.26) contrast(1.16) hue-rotate(24deg) brightness(0.95)',
   },
 ];
 
