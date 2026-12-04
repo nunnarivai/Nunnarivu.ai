@@ -1,7 +1,7 @@
 .section {
   position: relative;
   width: 100%;
-  padding-block: clamp(72px, 8vw, 120px);
+  padding-block: clamp(64px, 7.2vw, 104px);
   background: var(--violet-gradient);
   overflow: hidden;
 }
@@ -29,22 +29,8 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 14px;
+  gap: 12px;
   max-width: 720px;
-}
-
-.eyebrowPill {
-  display: inline-flex;
-  align-items: center;
-  height: 30px;
-  padding-inline: 14px;
-  border-radius: var(--radius-pill);
-  background: rgba(184, 167, 255, 0.1);
-  border: 1px solid rgba(184, 167, 255, 0.24);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--violet-soft);
 }
 
 .heading {
@@ -74,32 +60,6 @@
   border-radius: var(--radius-pill);
   background: rgba(18, 15, 28, 0.55);
   border: 1px solid var(--violet-border);
-}
-
-.autoToggleBtn {
-  height: 36px;
-  padding-inline: 14px;
-  border-radius: var(--radius-pill);
-  background: rgba(18, 15, 28, 0.58);
-  border: 1px solid var(--violet-border);
-  color: var(--violet-text-secondary);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
-}
-
-.autoToggleBtn:hover {
-  border-color: var(--violet-soft);
-  color: #ffffff;
-}
-
-.autoToggleActive {
-  border-color: rgba(223, 186, 131, 0.5);
-  color: var(--btn-gold);
 }
 
 .tabBtn {

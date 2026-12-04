@@ -245,7 +245,7 @@ export const StudioShowcaseSection: React.FC<StudioShowcaseSectionProps> = ({
   const [hoveredAdIdx, setHoveredAdIdx] = useState<number | null>(null);
 
   const [videoPlaying, setVideoPlaying] = useState(false);
-  const [videoMuted, setVideoMuted] = useState(() => getSoundPreference() !== 'audible');
+  const [videoMuted, setVideoMuted] = useState(true);
 
   // Register Studio Showcase with the global single-active-audio coordinator
   useEffect(() => {
@@ -425,10 +425,9 @@ export const StudioShowcaseSection: React.FC<StudioShowcaseSectionProps> = ({
           }
         }
         if (shouldPlay) {
-          const preferAudible = !isHoverPreviewing && getSoundPreference() !== 'muted';
           attemptSmartVideoPlay(vid, {
             id: 'studio-showcase',
-            preferAudible,
+            preferAudible: false,
             restoreSavedTime: false,
           }).then((res) => {
             if (playbackTokenRef.current !== token) return;
@@ -657,11 +656,8 @@ export const StudioShowcaseSection: React.FC<StudioShowcaseSectionProps> = ({
     if (!v) return;
     if (v.paused) {
       userPausedRef.current[mediaKey] = false;
-      const wantAudio = getSoundPreference() !== 'muted';
-      if (wantAudio) {
-        v.muted = false;
+      if (!v.muted) {
         claimAudiblePlayback('studio-showcase');
-        setVideoMuted(false);
       }
       v.play()
         .then(() => setVideoPlaying(true))

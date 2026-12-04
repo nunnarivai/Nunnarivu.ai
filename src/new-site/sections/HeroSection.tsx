@@ -10,32 +10,74 @@ export const HeroSection: React.FC = () => {
   const reducedMotion = useReducedMotion();
 
   useEffect(() => {
+    const heroEl = heroRef.current;
     const video = videoRef.current;
     if (!video) return;
 
     video.defaultMuted = true;
     video.muted = true;
+    video.playsInline = true;
 
-    const attemptPlay = () => {
-      if (!video.paused) return;
-      const playPromise = video.play();
-      if (playPromise !== undefined) {
-        playPromise.catch(() => {
-          // Silently handle browser autoplay policy interruptions without throwing
-        });
+    if (reducedMotion) {
+      if (!video.paused) video.pause();
+      return;
+    }
+
+    let inView = true;
+    let tabVisible = typeof document !== 'undefined' ? document.visibilityState === 'visible' : true;
+
+    const syncPlayback = () => {
+      if (inView && tabVisible && !reducedMotion) {
+        if (video.paused) {
+          video.defaultMuted = true;
+          video.muted = true;
+          const p = video.play();
+          if (p !== undefined) {
+            p.catch(() => {
+              // Silently respect browser autoplay restrictions
+            });
+          }
+        }
+      } else if (!video.paused) {
+        video.pause();
       }
     };
 
+    const onCanPlay = () => syncPlayback();
     if (video.readyState >= 2) {
-      attemptPlay();
+      syncPlayback();
     } else {
-      video.addEventListener('canplay', attemptPlay, { once: true });
+      video.addEventListener('canplay', onCanPlay, { once: true });
+    }
+
+    let io: IntersectionObserver | null = null;
+    if (heroEl && typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver(
+        ([entry]) => {
+          inView = entry.isIntersecting && entry.intersectionRatio >= 0.1;
+          syncPlayback();
+        },
+        { threshold: [0, 0.1, 0.35] }
+      );
+      io.observe(heroEl);
+    }
+
+    const onVis = () => {
+      tabVisible = document.visibilityState === 'visible';
+      syncPlayback();
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVis);
     }
 
     return () => {
-      video.removeEventListener('canplay', attemptPlay);
+      video.removeEventListener('canplay', onCanPlay);
+      io?.disconnect();
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVis);
+      }
     };
-  }, []);
+  }, [reducedMotion]);
 
   useEffect(() => {
     const el = heroRef.current;

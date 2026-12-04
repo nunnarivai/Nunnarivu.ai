@@ -1,6 +1,6 @@
 .section {
   width: 100%;
-  padding-block: clamp(64px, 8vw, 108px);
+  padding-block: clamp(56px, 7vw, 96px);
   background: var(--violet-gradient);
 }
 
@@ -8,22 +8,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 44px;
-}
-
-.pillBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding-inline: 14px;
-  border-radius: var(--radius-pill);
-  background: rgba(184, 167, 255, 0.12);
-  border: 1px solid rgba(184, 167, 255, 0.28);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--violet-soft);
+  gap: 12px;
+  margin-bottom: 40px;
 }
 
 .heading {

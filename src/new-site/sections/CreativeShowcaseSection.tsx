@@ -17,7 +17,6 @@ import {
   ChevronRight,
   CheckCircle2,
   AlertCircle,
-  Sparkles,
 } from 'lucide-react';
 import {
   CREATIVE_SHOWCASE_CATEGORIES,
@@ -73,18 +72,25 @@ export const CreativeShowcaseSection: React.FC<CreativeShowcaseSectionProps> = (
   const [tabVisible, setTabVisible] = useState(
     () => (typeof document !== 'undefined' ? document.visibilityState === 'visible' : true)
   );
-  const [autoSequence, setAutoSequence] = useState(false);
+  const [autoSequence, setAutoSequence] = useState(() => !reducedMotion);
   const [isFullscreen, setIsFullscreen] = useState(false);
+
+  // Respect prefers-reduced-motion changes for automatic reel cycling
+  useEffect(() => {
+    if (reducedMotion) {
+      setAutoSequence(false);
+    }
+  }, [reducedMotion]);
 
   // Per-category item index
   const [videoIdx, setVideoIdx] = useState(0);
   const [imageIdx, setImageIdx] = useState(0);
   const [voiceIdx, setVoiceIdx] = useState(0);
 
-  // Video player state (viewport-aware autoplay + manual pause respect + sound preference)
+  // Video player state (global muted-by-default autoplay + manual pause respect)
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const [hasStartedVideo, setHasStartedVideo] = useState(false);
-  const [isVideoMuted, setIsVideoMuted] = useState(() => getSoundPreference() !== 'audible');
+  const [isVideoMuted, setIsVideoMuted] = useState(true);
   const [videoProgress, setVideoProgress] = useState(0);
   const [videoDuration, setVideoDuration] = useState(0);
   const [videoLoading, setVideoLoading] = useState(false);
@@ -345,7 +351,7 @@ export const CreativeShowcaseSection: React.FC<CreativeShowcaseSectionProps> = (
         }
         attemptSmartVideoPlay(video, {
           id: 'creative-showcase-video',
-          preferAudible: getSoundPreference() !== 'muted',
+          preferAudible: false,
           restoreSavedTime: false,
         }).then((res) => {
           if (cancelled) return;
@@ -430,10 +436,7 @@ export const CreativeShowcaseSection: React.FC<CreativeShowcaseSectionProps> = (
     const clipKey = `creative:${activeVideoItem.videoSrc}`;
     if (v.paused) {
       userPausedVideosRef.current[clipKey] = false;
-      const wantAudio = getSoundPreference() !== 'muted';
-      if (wantAudio) {
-        v.muted = false;
-        setIsVideoMuted(false);
+      if (!v.muted) {
         claimAudiblePlayback('creative-showcase-video');
       }
       v.play()
@@ -457,7 +460,6 @@ export const CreativeShowcaseSection: React.FC<CreativeShowcaseSectionProps> = (
       v.pause();
       releaseAudiblePlayback('creative-showcase-video');
       setIsVideoPlaying(false);
-      if (!isFullscreen) setAutoSequence(false);
     }
   };
 
@@ -565,7 +567,6 @@ export const CreativeShowcaseSection: React.FC<CreativeShowcaseSectionProps> = (
     const samples = current.voiceSamples;
     if (!samples || !samples[idx]) return;
     const audio = audioRef.current;
-    setAutoSequence(false);
 
     // Clicking the already selected voice toggles Play / Pause
     if (idx === voiceIdx) {
@@ -614,7 +615,6 @@ export const CreativeShowcaseSection: React.FC<CreativeShowcaseSectionProps> = (
       a.load();
     }
     if (a.paused) {
-      setAutoSequence(false);
       claimAudiblePlayback('creative-showcase-audio');
       a.play()
         .then(() => setIsAudioPlaying(true))
@@ -693,10 +693,6 @@ export const CreativeShowcaseSection: React.FC<CreativeShowcaseSectionProps> = (
 
       <div className={`hf-container ${styles.inner}`}>
         <div className={styles.header} data-reveal>
-          <span className={styles.eyebrowPill}>
-            <Sparkles size={12} />
-            <span>Nunnarivu.ai Creative Production</span>
-          </span>
           <h2
             id="creative-showcase-heading"
             className={`hf-heading-lg hf-gradient-heading ${styles.heading}`}
@@ -709,7 +705,7 @@ export const CreativeShowcaseSection: React.FC<CreativeShowcaseSectionProps> = (
           </p>
         </div>
 
-        {/* 4 Category Tabs + Auto-Sequence Status */}
+        {/* 4 Category Tabs (Automatic Reel continues seamlessly without toggle button) */}
         <div className={styles.controlsHeaderRow} data-reveal>
           <div
             className={styles.tabList}
@@ -736,16 +732,6 @@ export const CreativeShowcaseSection: React.FC<CreativeShowcaseSectionProps> = (
               );
             })}
           </div>
-
-          <button
-            type="button"
-            className={`${styles.autoToggleBtn} ${autoSequence ? styles.autoToggleActive : ''}`}
-            aria-pressed={autoSequence}
-            onClick={() => setAutoSequence((v) => !v)}
-          >
-            {autoSequence ? <Pause size={12} /> : <Play size={12} />}
-            <span>{autoSequence ? 'Auto Reel: On' : 'Auto Reel: Paused'}</span>
-          </button>
         </div>
 
         {/* Central Production Workspace Frame */}
@@ -810,7 +796,7 @@ export const CreativeShowcaseSection: React.FC<CreativeShowcaseSectionProps> = (
                           if (d > 0) setVideoProgress((ct / d) * 100);
                         }}
                         onEnded={() => {
-                          if (autoSequence && !isFullscreen) {
+                          if (autoSequence && !isFullscreen && !userPausedVideosRef.current[`creative:${activeVideoItem.videoSrc}`]) {
                             handleStepItem(1, true);
                           } else {
                             setIsVideoPlaying(false);

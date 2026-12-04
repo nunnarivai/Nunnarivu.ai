@@ -50,16 +50,22 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onSelectService })
   const [tabVisible, setTabVisible] = useState(
     () => (typeof document !== 'undefined' ? document.visibilityState === 'visible' : true)
   );
-  const [heroMuted, setHeroMuted] = useState(() => getSoundPreference() === 'muted');
+  const [heroMuted, setHeroMuted] = useState(true);
   const [heroPlaying, setHeroPlaying] = useState(false);
+  const [visibleGalleryVideos, setVisibleGalleryVideos] = useState<Record<number, boolean>>({});
+  const galleryCardRefs = useRef<Record<number, HTMLElement | null>>({});
+  const userPausedGalleryRef = useRef<Record<number, boolean>>({});
+  const programmaticGalleryPauseRef = useRef<Record<number, boolean>>({});
 
   const heroControllerId = `case-study-hero:${study?.slug ?? 'none'}`;
 
-  // Reset manual pause flag when switching case studies
+  // Reset manual pause flag & muted-by-default state when switching case studies
   useEffect(() => {
     userPausedHeroRef.current = false;
+    userPausedGalleryRef.current = {};
+    setVisibleGalleryVideos({});
     setHeroPlaying(false);
-    setHeroMuted(getSoundPreference() === 'muted');
+    setHeroMuted(true);
   }, [slug]);
 
   // Register hero & gallery video controllers with the global single-active-audio coordinator
@@ -87,8 +93,8 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onSelectService })
           kind: 'video',
           onRelinquishAudio: () => {
             const gv = galleryVideoRefs.current[idx];
-            if (gv && !gv.paused) {
-              gv.pause();
+            if (gv) {
+              gv.muted = true;
             }
           },
         })
@@ -122,9 +128,9 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onSelectService })
     return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
-  // Automatic viewport-based playback for project detail hero video:
-  // - Starts automatically when page opens and video is visible
-  // - Attempts audible playback when permitted & not explicitly muted; falls back to muted + Unmute button
+  // Automatic viewport-based muted playback for project detail hero video:
+  // - Starts automatically MUTED when page opens and video is visible
+  // - Unmute button / native volume control enables audio on explicit user action
   // - Pauses & saves timestamp when leaving viewport or tab hidden; resumes from saved position
   // - Respects explicit manual user pause
   useEffect(() => {
@@ -139,7 +145,7 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onSelectService })
         if (cancelled) return;
         attemptSmartVideoPlay(vid, {
           id: heroControllerId,
-          preferAudible: getSoundPreference() !== 'muted',
+          preferAudible: false,
           restoreSavedTime: true,
         }).then((res) => {
           if (cancelled) return;
@@ -169,6 +175,65 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onSelectService })
       setHeroPlaying(false);
     }
   }, [heroInView, tabVisible, reducedMotion, isHeroFullscreen, study?.heroVideo, heroControllerId]);
+
+  // Viewport IntersectionObserver for gallery videos (muted autoplay when visible, pause offscreen)
+  useEffect(() => {
+    if (!study || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        setVisibleGalleryVideos((prev) => {
+          const next = { ...prev };
+          let changed = false;
+          entries.forEach((entry) => {
+            const idxStr = (entry.target as HTMLElement).dataset.galleryVideoIdx;
+            if (idxStr === undefined) return;
+            const idx = Number(idxStr);
+            const vis = entry.isIntersecting && entry.intersectionRatio >= 0.3;
+            if (Boolean(next[idx]) !== vis) {
+              next[idx] = vis;
+              changed = true;
+            }
+          });
+          return changed ? next : prev;
+        });
+      },
+      { threshold: [0, 0.3, 0.6] }
+    );
+    study.gallery.forEach((item, idx) => {
+      if (item.type === 'video' && galleryCardRefs.current[idx]) {
+        io.observe(galleryCardRefs.current[idx]!);
+      }
+    });
+    return () => io.disconnect();
+  }, [study]);
+
+  useEffect(() => {
+    if (!study) return;
+    study.gallery.forEach((item, idx) => {
+      if (item.type !== 'video') return;
+      const gv = galleryVideoRefs.current[idx];
+      if (!gv) return;
+      const ctrlId = `case-study-gallery:${study.slug}:${idx}`;
+      const isVis = Boolean(visibleGalleryVideos[idx]);
+      const shouldPlay = isVis && tabVisible && !reducedMotion && !userPausedGalleryRef.current[idx];
+      if (shouldPlay) {
+        if (gv.paused) {
+          attemptSmartVideoPlay(gv, {
+            id: ctrlId,
+            preferAudible: false,
+            restoreSavedTime: true,
+          });
+        }
+      } else if (!isVis || !tabVisible) {
+        if (gv.currentTime > 0) saveMediaPosition(ctrlId, gv.currentTime);
+        if (!gv.paused) {
+          programmaticGalleryPauseRef.current[idx] = true;
+          gv.pause();
+        }
+        releaseAudiblePlayback(ctrlId);
+      }
+    });
+  }, [study, visibleGalleryVideos, tabVisible, reducedMotion]);
 
   const handleToggleHeroMute = () => {
     const vid = heroVideoRef.current;
@@ -385,6 +450,7 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onSelectService })
                     }`}
                     poster={study.heroImage}
                     controls
+                    muted={heroMuted}
                     playsInline
                     preload="metadata"
                     data-testid="case-study-hero-video"
@@ -505,7 +571,14 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onSelectService })
 
             <div className={styles.galleryGrid}>
               {study.gallery.map((item, idx) => (
-                <figure key={`${item.src}-${idx}`} className={styles.galleryCard}>
+                <figure
+                  key={`${item.src}-${idx}`}
+                  ref={(el) => {
+                    if (item.type === 'video') galleryCardRefs.current[idx] = el;
+                  }}
+                  data-gallery-video-idx={item.type === 'video' ? idx : undefined}
+                  className={styles.galleryCard}
+                >
                   <div className={styles.galleryMediaWrap}>
                     {item.type === 'video' ? (
                       <video
@@ -515,10 +588,36 @@ export const CaseStudyPage: React.FC<CaseStudyPageProps> = ({ onSelectService })
                         className={styles.galleryMedia}
                         poster={item.poster}
                         controls
+                        muted
+                        loop
                         playsInline
                         preload="metadata"
-                        onPlay={() => {
-                          claimAudiblePlayback(`case-study-gallery:${study.slug}:${idx}`);
+                        onTimeUpdate={(e) => {
+                          if (e.currentTarget.currentTime > 0) {
+                            saveMediaPosition(`case-study-gallery:${study.slug}:${idx}`, e.currentTarget.currentTime);
+                          }
+                        }}
+                        onPlay={(e) => {
+                          userPausedGalleryRef.current[idx] = false;
+                          if (!e.currentTarget.muted) {
+                            claimAudiblePlayback(`case-study-gallery:${study.slug}:${idx}`);
+                          }
+                        }}
+                        onPause={() => {
+                          if (programmaticGalleryPauseRef.current[idx]) {
+                            programmaticGalleryPauseRef.current[idx] = false;
+                          } else {
+                            userPausedGalleryRef.current[idx] = true;
+                          }
+                          releaseAudiblePlayback(`case-study-gallery:${study.slug}:${idx}`);
+                        }}
+                        onVolumeChange={(e) => {
+                          const mutedNow = e.currentTarget.muted || e.currentTarget.volume === 0;
+                          if (!mutedNow && !e.currentTarget.paused) {
+                            claimAudiblePlayback(`case-study-gallery:${study.slug}:${idx}`);
+                          } else if (mutedNow) {
+                            releaseAudiblePlayback(`case-study-gallery:${study.slug}:${idx}`);
+                          }
                         }}
                       >
                         <source src={item.src} type="video/mp4" />

@@ -70,15 +70,18 @@ export const MegaFooter: React.FC<MegaFooterProps> = ({
         <div className={`${styles.topSection} ${isBlogVariant ? styles.topSectionBlog : ''}`}>
           {/* SECTION 1 — BRAND & OFFICE ADDRESSES */}
           <div className={styles.brandCol}>
-            <Link to="/" className={styles.brandMarkRow} aria-label="Nunnarivu.ai home">
-              <BrandLogo variant="footer" />
+            <Link to="/" className={styles.brandMarkRow} aria-label="Nunnarivu.ai home" data-testid="footer-brand-link">
+              <BrandLogo variant="footer" decorative />
+              <span className={styles.brandName} data-testid="footer-brand-name">
+                Nunnarivu.ai
+              </span>
             </Link>
 
             <div className={`${styles.officesList} ${isBlogVariant ? styles.officesListBlog : ''}`}>
               <div className={styles.officeBlock} data-office="uk">
                 <h3 className={styles.officeHeading}>
                   <MapPin size={14} className={styles.officePin} aria-hidden="true" />
-                  <span>Our Manchester Company</span>
+                  <span>Our Manchester Office</span>
                 </h3>
                 <address className={styles.officeAddress}>
                   Profronted UK Pvt Ltd

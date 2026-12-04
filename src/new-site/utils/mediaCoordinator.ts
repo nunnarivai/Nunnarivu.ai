@@ -128,24 +128,26 @@ export interface SmartPlayResult {
 }
 
 /**
- * Attempts viewport-aware playback while respecting browser autoplay policies
- * and the user's explicit sound preference.
+ * Attempts viewport-aware automatic playback under Nunnarivu.ai's global media policy:
  *
- * - If `preferAudible` is true and the user has NOT explicitly muted:
- *   tries audible playback first (claiming single-active-audio).
- * - If browser autoplay policy blocks audible playback, seamlessly retries muted
- *   so the video still plays smoothly while signaling `muted: true` for UI Unmute cue.
+ * - All videos autoplay MUTED by default (`muted = true`, `defaultMuted = true`, `playsInline = true`)
+ *   until the user explicitly enables audio via a mute/unmute control.
+ * - Preserves per-media timestamps across viewport exit and re-entry.
+ * - Never throws unhandled promise rejections when browser autoplay restrictions intervene,
+ *   returning `{ started: false, blocked: true }` so the component exposes a manual-play fallback.
  */
 export async function attemptSmartVideoPlay(
   video: HTMLVideoElement,
   options: {
     id: string;
-    preferAudible: boolean;
+    preferAudible?: boolean;
     restoreSavedTime?: boolean;
   }
 ): Promise<SmartPlayResult> {
   ensureInteractionListeners();
-  const { id, preferAudible, restoreSavedTime = true } = options;
+  const { id, preferAudible = false, restoreSavedTime = true } = options;
+
+  video.playsInline = true;
 
   if (restoreSavedTime) {
     const saved = getSavedMediaPosition(id);
@@ -162,8 +164,7 @@ export async function attemptSmartVideoPlay(
     }
   }
 
-  const userPref = getSoundPreference();
-  const shouldTryAudible = preferAudible && userPref !== 'muted';
+  const shouldTryAudible = preferAudible && getSoundPreference() === 'audible';
 
   if (shouldTryAudible) {
     try {
@@ -179,6 +180,7 @@ export async function attemptSmartVideoPlay(
   }
 
   try {
+    video.defaultMuted = true;
     video.muted = true;
     await video.play();
     return { started: true, muted: true, blocked: false };

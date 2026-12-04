@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { Sparkles, ChevronLeft, ChevronRight, ArrowUpRight, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ArrowUpRight, Play } from 'lucide-react';
 import { PORTFOLIO_CASE_STUDIES } from '../data/portfolioData';
 import { useScrollReveal } from '../hooks/useScrollReveal';
 import { useReducedMotion } from '../hooks/useReducedMotion';
@@ -383,11 +383,6 @@ export const ClientShowcaseSection: React.FC = () => {
     <section id="our-work" ref={sectionRef} className={`section--violet ${styles.section}`}>
       <div className="hf-container">
         <div className={styles.headerBlock} data-reveal>
-          <span className={styles.pillBadge}>
-            <Sparkles size={13} />
-            <span>OUR WORK</span>
-          </span>
-
           <h2 className={`hf-heading-lg ${styles.heading}`}>
             CREATIVE WORK. REAL IMPACT.
           </h2>

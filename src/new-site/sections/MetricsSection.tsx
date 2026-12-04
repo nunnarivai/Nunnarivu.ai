@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowRight, Play, Pause, ChevronDown } from 'lucide-react';
+import { ArrowRight, ChevronDown } from 'lucide-react';
 import {
   ENTERPRISE_METRICS,
   ENTERPRISE_WORKFLOW_STAGES,
@@ -13,6 +13,55 @@ import styles from './MetricsSection.module.css';
 gsap.registerPlugin(ScrollTrigger);
 
 const WORKFLOW_ROTATE_MS = 5000;
+const WORKFLOW_MANUAL_HOLD_MS = 9000;
+
+/**
+ * Focused 3-Visual Discover & Brief Pre-Production Board (Stage 01):
+ * "Nunnarivu.ai — From Client Vision to Creative Blueprint"
+ * Clean Swiss-inspired dark-violet editorial layout matching Characters & Worlds:
+ *   Left (3:4): Client Discovery & Creative Discussion (representative studio imagery)
+ *   Top-Right (3:2): Concept & Script Development
+ *   Bottom-Right (3:2): Creative Direction & Reference Planning
+ */
+const DiscoverBriefBoard: React.FC = () => (
+  <div
+    className={styles.discoverBoard}
+    data-testid="discover-brief-board"
+    aria-label="Nunnarivu.ai — From Client Vision to Creative Blueprint"
+  >
+    <figure className={`${styles.dbTile} ${styles.dbTileLead}`}>
+      <img
+        src="/assets/new-site/enterprise/media-v2/images/discover-01-client-discussion-v1.webp"
+        alt="Representative studio visual of a creative team reviewing a client project brief and concept boards inside a Nunnarivu.ai workspace"
+        className={styles.dbImg}
+        loading="eager"
+      />
+      <figcaption className={styles.dbBadge}>01 · Client Discovery</figcaption>
+    </figure>
+
+    <div className={styles.dbRightCol}>
+      <figure className={`${styles.dbTile} ${styles.dbTileSecondary}`}>
+        <img
+          src="/assets/new-site/enterprise/media-v2/images/discover-02-concept-script-v1.webp"
+          alt="Creative desk featuring screenplay pages, hand-drawn storyboard frames, and AI-assisted shot blocking"
+          className={styles.dbImg}
+          loading="eager"
+        />
+        <figcaption className={styles.dbBadge}>02 · Concept &amp; Script</figcaption>
+      </figure>
+
+      <figure className={`${styles.dbTile} ${styles.dbTileSecondary}`}>
+        <img
+          src="/assets/new-site/enterprise/media-v2/images/discover-03-creative-direction-v1.webp"
+          alt="Studio reference display showing a digital creative mood board, colour palette swatches, and aspect-ratio shot planning"
+          className={styles.dbImg}
+          loading="eager"
+        />
+        <figcaption className={styles.dbBadge}>03 · Creative Direction</figcaption>
+      </figure>
+    </div>
+  </div>
+);
 
 interface MetricsSectionProps {
   onRequestService?: (service: ContactServiceOption) => void;
@@ -131,7 +180,10 @@ export const MetricsSection: React.FC<MetricsSectionProps> = ({ onRequestService
   const [tabVisible, setTabVisible] = useState(
     () => (typeof document !== 'undefined' ? document.visibilityState === 'visible' : true)
   );
-  const [isAutoPlaying, setIsAutoPlaying] = useState(() => !reducedMotion);
+  const [isPointerInteracting, setIsPointerInteracting] = useState(false);
+  const [isFocusInteracting, setIsFocusInteracting] = useState(false);
+  const [isManualHold, setIsManualHold] = useState(false);
+  const manualHoldTimerRef = useRef<number | null>(null);
 
   const [counts, setCounts] = useState<Record<string, number>>(() => ({
     'service-categories': 18,
@@ -140,12 +192,14 @@ export const MetricsSection: React.FC<MetricsSectionProps> = ({ onRequestService
     'film-stages': 6,
   }));
 
-  // Respect prefers-reduced-motion if toggled dynamically
+  // Clean up manual interaction hold timer on unmount
   useEffect(() => {
-    if (reducedMotion) {
-      setIsAutoPlaying(false);
-    }
-  }, [reducedMotion]);
+    return () => {
+      if (manualHoldTimerRef.current !== null) {
+        window.clearTimeout(manualHoldTimerRef.current);
+      }
+    };
+  }, []);
 
   // Preload workflow images once so transitions crossfade cleanly with zero flicker
   useEffect(() => {
@@ -221,9 +275,15 @@ export const MetricsSection: React.FC<MetricsSectionProps> = ({ onRequestService
     return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
-  const isActivelyCycling = workflowInView && tabVisible && isAutoPlaying && !reducedMotion;
+  const isActivelyCycling =
+    workflowInView &&
+    tabVisible &&
+    !reducedMotion &&
+    !isPointerInteracting &&
+    !isFocusInteracting &&
+    !isManualHold;
 
-  // Single deterministic 5-second timer; cleanly cleared on unmount, manual click, pause, or offscreen
+  // Single deterministic 5-second timer; cleanly cleared on unmount, interaction, or offscreen
   useEffect(() => {
     if (!isActivelyCycling) return;
 
@@ -236,13 +296,15 @@ export const MetricsSection: React.FC<MetricsSectionProps> = ({ onRequestService
 
   const handleManualTabSelect = (idx: number) => {
     setActiveWorkflowIdx(idx);
-    // Pause automatic cycling when user manually selects a tab so content stays put
-    setIsAutoPlaying(false);
-  };
-
-  const handleToggleAutoCycle = () => {
-    if (reducedMotion) return;
-    setIsAutoPlaying((prev) => !prev);
+    // Pause cycling briefly during manual exploration, then resume automatically once interaction ends
+    setIsManualHold(true);
+    if (manualHoldTimerRef.current !== null) {
+      window.clearTimeout(manualHoldTimerRef.current);
+    }
+    manualHoldTimerRef.current = window.setTimeout(() => {
+      manualHoldTimerRef.current = null;
+      setIsManualHold(false);
+    }, WORKFLOW_MANUAL_HOLD_MS);
   };
 
   const activeStage = ENTERPRISE_WORKFLOW_STAGES[activeWorkflowIdx] || ENTERPRISE_WORKFLOW_STAGES[0];
@@ -318,7 +380,19 @@ export const MetricsSection: React.FC<MetricsSectionProps> = ({ onRequestService
       </div>
 
       {/* Interactive 4-Stage Enterprise Creative Workflow with Automatic 5s Rotation */}
-      <div id="workflow" ref={workflowRef} className={`hf-container ${styles.workflowWrap}`}>
+      <div
+        id="workflow"
+        ref={workflowRef}
+        className={`hf-container ${styles.workflowWrap}`}
+        onMouseEnter={() => setIsPointerInteracting(true)}
+        onMouseLeave={() => setIsPointerInteracting(false)}
+        onFocusCapture={() => setIsFocusInteracting(true)}
+        onBlurCapture={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setIsFocusInteracting(false);
+          }
+        }}
+      >
         <div className={styles.workflowTopRow}>
           <div className={styles.workflowHeader}>
             <span className={styles.workflowEyebrow}>One Creative Pipeline</span>
@@ -326,21 +400,6 @@ export const MetricsSection: React.FC<MetricsSectionProps> = ({ onRequestService
               PRO CONTROL OVER EVERY CREATIVE WORKFLOW
             </h3>
           </div>
-
-          {!reducedMotion && (
-            <button
-              type="button"
-              className={`${styles.workflowAutoBtn} ${
-                isAutoPlaying ? styles.workflowAutoBtnActive : ''
-              }`}
-              aria-pressed={isAutoPlaying}
-              onClick={handleToggleAutoCycle}
-              data-workflow-auto-toggle
-            >
-              {isAutoPlaying ? <Pause size={12} /> : <Play size={12} />}
-              <span>{isAutoPlaying ? 'Auto-Cycle: On' : 'Resume Auto-Cycle'}</span>
-            </button>
-          )}
         </div>
 
         {/* DESKTOP WORKFLOW LAYOUT (> 900px): 4 horizontal tabs + 1 shared stage panel */}
@@ -411,11 +470,26 @@ export const MetricsSection: React.FC<MetricsSectionProps> = ({ onRequestService
 
             <div
               className={`${styles.workflowPreviewFrame} ${
-                activeStage.id === 'character-world' ? styles.workflowPreviewFrameExpanded : ''
+                activeStage.id === 'character-world' || activeStage.id === 'discover-brief'
+                  ? styles.workflowPreviewFrameExpanded
+                  : ''
               }`}
             >
               {ENTERPRISE_WORKFLOW_STAGES.map((stage, idx) => {
                 const isVisible = idx === activeWorkflowIdx;
+                if (stage.id === 'discover-brief') {
+                  return (
+                    <div
+                      key={stage.id}
+                      aria-hidden={!isVisible}
+                      className={`${styles.workflowCustomLayer} ${
+                        isVisible ? styles.workflowPreviewImgActive : ''
+                      }`}
+                    >
+                      <DiscoverBriefBoard />
+                    </div>
+                  );
+                }
                 if (stage.id === 'character-world') {
                   return (
                     <div
@@ -530,10 +604,14 @@ export const MetricsSection: React.FC<MetricsSectionProps> = ({ onRequestService
                       )}
                       <div
                         className={`${styles.accordionPreviewFrame} ${
-                          st.id === 'character-world' ? styles.accordionPreviewFrameAuto : ''
+                          st.id === 'character-world' || st.id === 'discover-brief'
+                            ? styles.accordionPreviewFrameAuto
+                            : ''
                         }`}
                       >
-                        {st.id === 'character-world' ? (
+                        {st.id === 'discover-brief' ? (
+                          <DiscoverBriefBoard />
+                        ) : st.id === 'character-world' ? (
                           <CharactersWorldBoard />
                         ) : (
                           <img

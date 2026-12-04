@@ -176,33 +176,6 @@
   gap: 8px;
 }
 
-.workflowAutoBtn {
-  height: 34px;
-  padding-inline: 14px;
-  border-radius: var(--radius-pill);
-  background: var(--light-card);
-  border: 1px solid var(--light-border);
-  color: var(--light-text-secondary);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
-}
-
-.workflowAutoBtn:hover {
-  border-color: var(--light-accent);
-  color: var(--light-accent);
-}
-
-.workflowAutoBtnActive {
-  border-color: rgba(98, 80, 216, 0.45);
-  background: var(--light-card-tinted);
-  color: var(--light-accent);
-}
-
 .workflowEyebrow {
   font-family: var(--font-mono);
   font-size: 11.5px;
@@ -425,6 +398,72 @@
   pointer-events: auto;
 }
 
+/* Stage 01 — Focused 3-Visual Swiss-Editorial Discover & Brief Board (matching Stage 02) */
+.discoverBoard {
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  background: linear-gradient(145deg, #171122 0%, #241939 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+  gap: 12px;
+  box-sizing: border-box;
+}
+
+.dbRightCol {
+  display: grid;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.dbTile {
+  position: relative;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #100c1b;
+  border: 1px solid rgba(184, 167, 255, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dbImg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center center;
+  display: block;
+}
+
+.dbBadge {
+  position: absolute;
+  left: 9px;
+  bottom: 9px;
+  padding: 3.5px 10px;
+  border-radius: 999px;
+  background: rgba(16, 12, 26, 0.86);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(223, 186, 131, 0.38);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #f3dcaf;
+  pointer-events: none;
+  max-width: calc(100% - 18px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* Stage 02 — Uncropped Characters & Worlds Continuity Board */
 .charWorldBoard {
   width: 100%;
@@ -630,6 +669,27 @@
 
   .workflowMobileAccordion {
     display: flex;
+  }
+
+  .discoverBoard {
+    height: auto;
+    padding: 10px;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .dbTileLead {
+    aspect-ratio: 3 / 4;
+    max-height: 440px;
+  }
+
+  .dbRightCol {
+    grid-template-rows: auto auto;
+    gap: 10px;
+  }
+
+  .dbTileSecondary {
+    aspect-ratio: 3 / 2;
   }
 
   .charWorldBoard {
