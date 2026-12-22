@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
+import { ArrowRight } from 'lucide-react';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import styles from './HeroSection.module.css';
 
@@ -135,6 +136,33 @@ export const HeroSection: React.FC = () => {
             <Link to="/blogs" className={styles.blogsButton} data-testid="hero-blogs-cta">
               Blogs
             </Link>
+          </div>
+
+          <div className={styles.cinemaStudioWrap} data-hero-item>
+            <a
+              href="#studios"
+              className={styles.cinemaStudioLink}
+              data-testid="hero-cinema-studio-cta"
+              aria-label="Explore our Cinema Studio — Nunnarivu Thirai (Nunnarivu Cinemas)"
+              onClick={(e) => {
+                const target = document.getElementById('studios');
+                if (target) {
+                  e.preventDefault();
+                  target.scrollIntoView({ behavior: 'smooth' });
+                }
+              }}
+            >
+              <span className={styles.cinemaStudioLabel}>
+                <span>Explore our Cinema Studio</span>
+                <ArrowRight size={14} className={styles.cinemaStudioArrow} aria-hidden="true" />
+              </span>
+              <img
+                src="/assets/new-site/enterprise/brand/nunnarivu-thirai-logo-dark-v1.webp"
+                alt="Nunnarivu Thirai (Nunnarivu Cinemas)"
+                className={styles.cinemaStudioLogo}
+                loading="eager"
+              />
+            </a>
           </div>
         </div>
       </div>
