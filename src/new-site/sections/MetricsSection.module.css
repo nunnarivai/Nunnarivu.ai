@@ -405,7 +405,7 @@
   padding: 12px;
   background: linear-gradient(145deg, #171122 0%, #241939 100%);
   display: grid;
-  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
   gap: 12px;
   box-sizing: border-box;
 }
@@ -679,7 +679,7 @@
   }
 
   .dbTileLead {
-    aspect-ratio: 3 / 4;
+    aspect-ratio: 13 / 14;
     max-height: 440px;
   }
 
