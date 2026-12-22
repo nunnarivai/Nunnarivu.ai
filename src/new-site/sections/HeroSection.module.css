@@ -67,7 +67,7 @@
   flex-direction: column;
   justify-content: flex-end;
   padding-top: 0;
-  padding-bottom: clamp(28px, 4.5vh, 52px);
+  padding-bottom: clamp(20px, 3.5vh, 40px);
 }
 
 .contentStack {
@@ -77,7 +77,7 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 18px;
+  gap: 14px;
 }
 
 .title {
@@ -162,11 +162,11 @@
 }
 
 .cinemaStudioWrap {
-  margin-top: 8px;
-  padding-top: 14px;
+  margin-top: 4px;
+  padding-top: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   width: 100%;
-  max-width: 320px;
+  max-width: 420px;
   display: flex;
   justify-content: center;
 }
@@ -228,7 +228,7 @@
 .cinemaLogoStage::before {
   content: '';
   position: absolute;
-  inset: -14px -18px;
+  inset: -18px -24px;
   border-radius: 999px;
   background: radial-gradient(
     circle,
@@ -236,7 +236,7 @@
     rgba(255, 194, 92, 0.28) 44%,
     rgba(186, 128, 255, 0) 74%
   );
-  filter: blur(18px);
+  filter: blur(22px);
   opacity: 0;
   transform: scale(0.86);
   transition: opacity 0.32s ease, transform 0.32s ease;
@@ -247,7 +247,7 @@
 .cinemaStudioLogo {
   position: relative;
   z-index: 1;
-  width: clamp(160px, 16vw, 205px);
+  width: clamp(220px, min(24vw, 34vh), 310px);
   height: auto;
   display: block;
   object-fit: contain;
@@ -332,7 +332,7 @@
   .cinemaStudioWrap {
     margin-top: 4px;
     padding-top: 12px;
-    max-width: 260px;
+    max-width: 340px;
   }
 
   .cinemaStudioLabel {
@@ -341,7 +341,7 @@
   }
 
   .cinemaStudioLogo {
-    width: clamp(138px, 40vw, 175px);
+    width: clamp(200px, 58vw, 260px);
   }
 }
 
