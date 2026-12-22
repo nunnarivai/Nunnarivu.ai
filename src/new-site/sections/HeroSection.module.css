@@ -203,24 +203,89 @@
   transition: color 0.2s ease;
 }
 
-.cinemaStudioLink:hover .cinemaStudioLabel {
+.cinemaStudioLink:hover .cinemaStudioLabel,
+.cinemaStudioLink:focus-visible .cinemaStudioLabel {
   color: #ffffff;
+  text-shadow: 0 0 14px rgba(214, 178, 255, 0.65);
 }
 
 .cinemaStudioArrow {
   transition: transform 0.2s ease;
 }
 
-.cinemaStudioLink:hover .cinemaStudioArrow {
+.cinemaStudioLink:hover .cinemaStudioArrow,
+.cinemaStudioLink:focus-visible .cinemaStudioArrow {
   transform: translateX(3px);
 }
 
+.cinemaLogoStage {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cinemaLogoStage::before {
+  content: '';
+  position: absolute;
+  inset: -14px -18px;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    rgba(186, 128, 255, 0.46) 0%,
+    rgba(255, 194, 92, 0.28) 44%,
+    rgba(186, 128, 255, 0) 74%
+  );
+  filter: blur(18px);
+  opacity: 0;
+  transform: scale(0.86);
+  transition: opacity 0.32s ease, transform 0.32s ease;
+  pointer-events: none;
+  z-index: 0;
+}
+
 .cinemaStudioLogo {
+  position: relative;
+  z-index: 1;
   width: clamp(160px, 16vw, 205px);
   height: auto;
   display: block;
   object-fit: contain;
   filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.78));
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), filter 0.3s ease;
+}
+
+.cinemaStudioLink:hover .cinemaLogoStage::before,
+.cinemaStudioLink:focus-visible .cinemaLogoStage::before {
+  opacity: 1;
+  transform: scale(1.08);
+}
+
+.cinemaStudioLink:hover .cinemaStudioLogo,
+.cinemaStudioLink:focus-visible .cinemaStudioLogo {
+  transform: scale(1.045);
+  filter:
+    drop-shadow(0 0 10px rgba(255, 208, 122, 0.65))
+    drop-shadow(0 0 24px rgba(186, 124, 255, 0.8))
+    drop-shadow(0 0 44px rgba(138, 76, 255, 0.55));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cinemaStudioLink:hover,
+  .cinemaStudioLink:hover .cinemaStudioLogo,
+  .cinemaStudioLink:focus-visible .cinemaStudioLogo,
+  .cinemaStudioLink:hover .cinemaLogoStage::before,
+  .cinemaStudioLink:focus-visible .cinemaLogoStage::before,
+  .cinemaStudioLink:hover .cinemaStudioArrow,
+  .cinemaStudioLink:focus-visible .cinemaStudioArrow {
+    transform: none;
+  }
+
+  .cinemaLogoStage::before,
+  .cinemaStudioLogo,
+  .cinemaStudioArrow {
+    transition: opacity 0.2s ease, filter 0.2s ease;
+  }
 }
 
 @media (max-width: 767px) {

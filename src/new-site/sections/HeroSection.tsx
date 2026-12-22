@@ -1,14 +1,49 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ArrowRight } from 'lucide-react';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import styles from './HeroSection.module.css';
 
+const CINEMA_STUDIO_URLS = [
+  'https://nunnarivucinemas.com',
+  'https://nunnarivuthirai.com',
+] as const;
+const CINEMA_STUDIO_INDEX_KEY = 'nunnarivu_cinema_url_idx';
+
 export const HeroSection: React.FC = () => {
   const heroRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const reducedMotion = useReducedMotion();
+
+  const [cinemaUrlIdx, setCinemaUrlIdx] = useState<number>(() => {
+    try {
+      const stored = window.localStorage.getItem(CINEMA_STUDIO_INDEX_KEY);
+      if (stored === '0' || stored === '1') {
+        const next = (Number(stored) + 1) % CINEMA_STUDIO_URLS.length;
+        window.localStorage.setItem(CINEMA_STUDIO_INDEX_KEY, String(next));
+        return Number(stored);
+      }
+      const initial = Math.floor(Math.random() * CINEMA_STUDIO_URLS.length);
+      const next = (initial + 1) % CINEMA_STUDIO_URLS.length;
+      window.localStorage.setItem(CINEMA_STUDIO_INDEX_KEY, String(next));
+      return initial;
+    } catch {
+      return 0;
+    }
+  });
+
+  const handleCinemaStudioClick = () => {
+    setCinemaUrlIdx((prev) => {
+      const next = (prev + 1) % CINEMA_STUDIO_URLS.length;
+      try {
+        window.localStorage.setItem(CINEMA_STUDIO_INDEX_KEY, String(next));
+      } catch {
+        // Ignore storage errors in restricted browsing modes
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     const heroEl = heroRef.current;
@@ -140,28 +175,26 @@ export const HeroSection: React.FC = () => {
 
           <div className={styles.cinemaStudioWrap} data-hero-item>
             <a
-              href="#studios"
+              href={CINEMA_STUDIO_URLS[cinemaUrlIdx]}
+              target="_blank"
+              rel="noopener noreferrer"
               className={styles.cinemaStudioLink}
               data-testid="hero-cinema-studio-cta"
               aria-label="Explore our Cinema Studio — Nunnarivu Thirai (Nunnarivu Cinemas)"
-              onClick={(e) => {
-                const target = document.getElementById('studios');
-                if (target) {
-                  e.preventDefault();
-                  target.scrollIntoView({ behavior: 'smooth' });
-                }
-              }}
+              onClick={handleCinemaStudioClick}
             >
               <span className={styles.cinemaStudioLabel}>
                 <span>Explore our Cinema Studio</span>
                 <ArrowRight size={14} className={styles.cinemaStudioArrow} aria-hidden="true" />
               </span>
-              <img
-                src="/assets/new-site/enterprise/brand/nunnarivu-thirai-logo-dark-v1.webp"
-                alt="Nunnarivu Thirai (Nunnarivu Cinemas)"
-                className={styles.cinemaStudioLogo}
-                loading="eager"
-              />
+              <span className={styles.cinemaLogoStage}>
+                <img
+                  src="/assets/new-site/enterprise/brand/nunnarivu-thirai-logo-dark-v1.webp"
+                  alt="Nunnarivu Thirai (Nunnarivu Cinemas)"
+                  className={styles.cinemaStudioLogo}
+                  loading="eager"
+                />
+              </span>
             </a>
           </div>
         </div>
