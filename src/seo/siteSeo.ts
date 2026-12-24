@@ -4,6 +4,7 @@
  * do not add claims (ratings, awards, client counts) that the pages do not show.
  */
 import {
+  CONTACT_EMAILS,
   CONTACT_SERVICE_OPTIONS,
   ENTERPRISE_FAQS,
   VERIFIED_SOCIAL_LINKS,
@@ -47,7 +48,7 @@ export const BLOG_META = {
 
 const services = CONTACT_SERVICE_OPTIONS.filter((s) => s !== 'Other');
 const social = Object.fromEntries(VERIFIED_SOCIAL_LINKS.map((s) => [s.id, s.href]));
-const email = social.email.replace('mailto:', '');
+const [email, secondaryEmail] = CONTACT_EMAILS;
 const phone = `+${social.whatsapp.replace(/\D/g, '')}`;
 
 const organization = {
@@ -61,13 +62,16 @@ const organization = {
   slogan: 'Orchestrating Artificial into Ficial Art',
   description: ORG_SUMMARY,
   email,
-  contactPoint: {
-    '@type': 'ContactPoint',
-    contactType: 'sales',
-    email,
-    telephone: phone,
-    url: `${SITE_URL}/#enterprise-contact`,
-  },
+  contactPoint: [
+    {
+      '@type': 'ContactPoint',
+      contactType: 'sales',
+      email,
+      telephone: phone,
+      url: `${SITE_URL}/#enterprise-contact`,
+    },
+    { '@type': 'ContactPoint', contactType: 'customer support', email: secondaryEmail },
+  ],
   address: [
     {
       '@type': 'PostalAddress',
@@ -85,7 +89,7 @@ const organization = {
     },
   ],
   parentOrganization: { '@type': 'Organization', name: 'Bodhi Multiverse', url: BODHI_MULTIVERSE_URL },
-  sameAs: VERIFIED_SOCIAL_LINKS.filter((s) => !['email', 'whatsapp'].includes(s.id)).map(
+  sameAs: VERIFIED_SOCIAL_LINKS.filter((s) => s.external && s.id !== 'whatsapp').map(
     (s) => s.href.split('?')[0]
   ),
   knowsAbout: [
@@ -232,7 +236,7 @@ export function blogPostJsonLd(p: BlogPost) {
     mainEntityOfPage: url,
     datePublished: p.publishedAt || undefined,
     dateModified: p.updatedAt || p.publishedAt || undefined,
-    author: p.authorName ? { '@type': 'Person', name: p.authorName } : { '@id': ORG_ID },
+    author: p.authorName && !/^admin$/i.test(p.authorName) ? { '@type': 'Person', name: p.authorName } : { '@id': ORG_ID },
     publisher: { '@id': ORG_ID },
   });
 }
@@ -244,7 +248,7 @@ export function buildLlms(posts: BlogPost[]) {
     '## Contact',
     '',
     `- Enquiry form: ${SITE_URL}/#enterprise-contact (required: first name, last name, company name, business email, interested service, message)`,
-    `- Email: ${email}`,
+    `- Email: ${email} or ${secondaryEmail}`,
     `- WhatsApp: ${social.whatsapp}`,
     '- India office: 2nd Floor, Oorvasi Theatre Complex, Annasilai, Chinthamani, Thiruchi, Tamil Nadu',
     '- UK office: Withington Works, Burton Road, Withington, Manchester M20 3EB',
@@ -261,6 +265,7 @@ export function buildLlms(posts: BlogPost[]) {
     link('Home', '/', 'Services, workflow, security practices, FAQ and enquiry form'),
     link('Academy', '/academy', ACADEMY_META.description),
     link('Blog', '/blogs', BLOG_META.description),
+    `- [RSS feed](${SITE_URL}/rss.xml): Latest blog posts`,
     link('Full text for AI assistants', '/llms-full.txt', 'FAQ, academy tracks and case studies in one file'),
     '',
     '## Services',

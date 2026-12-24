@@ -11,6 +11,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import {
+  CONTACT_EMAILS,
   ENTERPRISE_CAPABILITIES_LIST,
   CONTACT_SERVICE_OPTIONS,
   NUNNARIVU_CAPABILITY_MARQUEE,
@@ -285,7 +286,11 @@ export const ContactSalesSection: React.FC<ContactSalesSectionProps> = ({
                     <p>{submitError}</p>
                     <p className={styles.errorBannerFallback}>
                       Direct channels:{' '}
-                      <a href="mailto:nunanrivu@gmail.com">nunanrivu@gmail.com</a> ·{' '}
+                      {CONTACT_EMAILS.map((address) => (
+                        <React.Fragment key={address}>
+                          <a href={`mailto:${address}`}>{address}</a> ·{' '}
+                        </React.Fragment>
+                      ))}
                       <a
                         href="https://wa.me/917305484337"
                         target="_blank"

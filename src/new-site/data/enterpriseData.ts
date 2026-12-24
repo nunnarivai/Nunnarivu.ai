@@ -750,6 +750,9 @@ export interface FaqItem {
   answer: string;
 }
 
+/** Public contact addresses, primary first. Used by the footer, form, schema and llms.txt. */
+export const CONTACT_EMAILS = ['info@nunnarivu.ai', 'nunnarivu.ai@gmail.com'] as const;
+
 export const ENTERPRISE_FAQS: FaqItem[] = [
   {
     id: 'about-nunnarivu',
@@ -819,7 +822,7 @@ export const ENTERPRISE_FAQS: FaqItem[] = [
     topic: 'Support',
     question: 'How can we reach the Nunnarivu.ai team directly?',
     answer:
-      'Use the Contact Sales form on this page to send your project brief directly to our team, or connect with us via WhatsApp, email, or LinkedIn using the links in the footer.',
+      'Use the Contact Sales form on this page to send your project brief directly to our team, email info@nunnarivu.ai or nunnarivu.ai@gmail.com, or message us on WhatsApp at +91 73054 84337.',
   },
 ];
 
@@ -827,12 +830,12 @@ export const ENTERPRISE_FAQS: FaqItem[] = [
  * Exact verified social URLs reused from src/components/layout/Footer.jsx.
  */
 export const VERIFIED_SOCIAL_LINKS = [
-  {
-    id: 'email',
-    label: 'Email',
-    href: 'mailto:nunanrivu@gmail.com',
+  ...CONTACT_EMAILS.map((address) => ({
+    id: `email-${address}`,
+    label: address as string,
+    href: `mailto:${address}`,
     external: false,
-  },
+  })),
   {
     id: 'whatsapp',
     label: 'WhatsApp',

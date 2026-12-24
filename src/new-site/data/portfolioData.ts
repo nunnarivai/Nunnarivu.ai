@@ -117,7 +117,7 @@ export const PORTFOLIO_CASE_STUDIES: PortfolioCaseStudy[] = [
       'historical-courtyard-martial-arts',
       'nunnarivu-original-ai-short-film',
     ],
-    seoTitle: 'Chola Maritime & Tamil Heritage Film — Portfolio · Nunnarivu.ai',
+    seoTitle: 'Chola Maritime & Tamil Heritage Film | Nunnarivu.ai',
     seoDescription:
       'Watch Nunnarivu.ai’s Chola Maritime & Tamil Heritage AI film and explore its environment plates and generative cinema workflow.',
   },
@@ -186,7 +186,7 @@ export const PORTFOLIO_CASE_STUDIES: PortfolioCaseStudy[] = [
       'bizznet-commercial-ad',
       'chola-maritime-heritage-film',
     ],
-    seoTitle: 'Luxury Jewelry & Editorial Fashion Continuity — Portfolio · Nunnarivu.ai',
+    seoTitle: 'Luxury Jewelry & Editorial Fashion Continuity | Nunnarivu.ai',
     seoDescription:
       'Watch Nunnarivu.ai’s luxury gold jewelry commercial advertisement and explore its macro jewelry visuals and bridal lookbook.',
   },
@@ -242,7 +242,7 @@ export const PORTFOLIO_CASE_STUDIES: PortfolioCaseStudy[] = [
       'luxury-jewelry-editorial-fashion',
       'student-mentorship-innovation',
     ],
-    seoTitle: 'Bizznet 40-Second Commercial Advertisement — Portfolio · Nunnarivu.ai',
+    seoTitle: 'Bizznet 40-Second Commercial Advertisement | Nunnarivu.ai',
     seoDescription:
       'Watch the 40-second Bizznet commercial advertisement produced with Nunnarivu.ai generative video workflows.',
   },
@@ -323,7 +323,7 @@ export const PORTFOLIO_CASE_STUDIES: PortfolioCaseStudy[] = [
       'chennai-cricket-storytelling',
       'historical-courtyard-martial-arts',
     ],
-    seoTitle: 'SK Super TMT Monochrome Exam Film — Portfolio · Nunnarivu.ai',
+    seoTitle: 'SK Super TMT Monochrome Exam Film | Nunnarivu.ai',
     seoDescription:
       'Explore the black-and-white classroom examination film and visual lookbook featuring SK Super TMT Steel created by Nunnarivu.ai.',
   },
@@ -397,7 +397,7 @@ export const PORTFOLIO_CASE_STUDIES: PortfolioCaseStudy[] = [
       'character-continuity-studio',
       'mahabharata-ai-prompt-engineering',
     ],
-    seoTitle: 'Historical Courtyard Martial Arts Production — Portfolio · Nunnarivu.ai',
+    seoTitle: 'Historical Courtyard Martial Arts Production | Nunnarivu.ai',
     seoDescription:
       'See how Nunnarivu.ai turned character turnarounds and prop sheets into sunlit historical martial arts cinema.',
   },
@@ -486,7 +486,7 @@ export const PORTFOLIO_CASE_STUDIES: PortfolioCaseStudy[] = [
       'sk-super-tmt-exam-film',
       'chola-maritime-heritage-film',
     ],
-    seoTitle: 'Chennai Cricket & Family Storytelling — Portfolio · Nunnarivu.ai',
+    seoTitle: 'Chennai Cricket & Family Storytelling | Nunnarivu.ai',
     seoDescription:
       'Explore Nunnarivu.ai’s multi-era 2011–2026 Chennai cricket vertical storytelling production and continuity boards.',
   },
@@ -542,7 +542,7 @@ export const PORTFOLIO_CASE_STUDIES: PortfolioCaseStudy[] = [
       'student-mentorship-innovation',
       'nunnarivu-original-ai-short-film',
     ],
-    seoTitle: 'Mahabharata AI Prompt Engineering Film — Portfolio · Nunnarivu.ai',
+    seoTitle: 'Mahabharata AI Prompt Engineering Film | Nunnarivu.ai',
     seoDescription:
       'Watch Nunnarivu.ai’s Mahabharata AI Prompt Engineering film connecting timeless inquiry with modern AI craft.',
   },
@@ -605,7 +605,7 @@ export const PORTFOLIO_CASE_STUDIES: PortfolioCaseStudy[] = [
       'bizznet-commercial-ad',
       'agriculture-drone-heritage',
     ],
-    seoTitle: 'Student Innovation & Factory Mentorship Series — Portfolio · Nunnarivu.ai',
+    seoTitle: 'Student Innovation & Factory Mentorship Series | Nunnarivu.ai',
     seoDescription:
       'Watch Nunnarivu.ai’s generative narrative series on student engineering prototypes, factory AI inspection, and mentorship.',
   },
@@ -680,7 +680,7 @@ export const PORTFOLIO_CASE_STUDIES: PortfolioCaseStudy[] = [
       'student-mentorship-innovation',
       'luxury-jewelry-editorial-fashion',
     ],
-    seoTitle: 'Precision Agriculture & Landscape Visuals — Portfolio · Nunnarivu.ai',
+    seoTitle: 'Precision Agriculture & Landscape Visuals | Nunnarivu.ai',
     seoDescription:
       'Explore Nunnarivu.ai’s golden-hour agricultural drone and South Indian landscape generative visuals.',
   },
@@ -757,7 +757,7 @@ export const PORTFOLIO_CASE_STUDIES: PortfolioCaseStudy[] = [
       'historical-courtyard-martial-arts',
       'luxury-jewelry-editorial-fashion',
     ],
-    seoTitle: 'Multi-Angle Character Continuity Lab — Portfolio · Nunnarivu.ai',
+    seoTitle: 'Multi-Angle Character Continuity Lab | Nunnarivu.ai',
     seoDescription:
       'Inspect Nunnarivu.ai’s multi-angle character turnaround sheets, expression matrices, and identity continuity workflow.',
   },
@@ -825,7 +825,7 @@ export const PORTFOLIO_CASE_STUDIES: PortfolioCaseStudy[] = [
       'mahabharata-ai-prompt-engineering',
       'sk-super-tmt-exam-film',
     ],
-    seoTitle: 'Nunnarivu.ai Official Entry Film — Portfolio · Nunnarivu.ai',
+    seoTitle: 'Nunnarivu.ai Official Entry Film | Nunnarivu.ai',
     seoDescription:
       'Watch Nunnarivu.ai’s official 2-minute introductory AI film and explore its six-stage generative production pipeline.',
   },

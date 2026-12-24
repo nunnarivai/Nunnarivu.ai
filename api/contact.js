@@ -257,7 +257,7 @@ export default async function handler(req, res) {
   const smtpUser = process.env.SMTP_USER
   const smtpPass = process.env.SMTP_PASS
   const smtpFrom = process.env.SMTP_FROM || smtpUser
-  const toEmail = process.env.CONTACT_TO_EMAIL || 'nunanrivu@gmail.com'
+  const toEmail = process.env.CONTACT_TO_EMAIL || 'info@nunnarivu.ai, nunnarivu.ai@gmail.com'
 
   if (!smtpHost || !smtpUser || !smtpPass) {
     res.statusCode = 503

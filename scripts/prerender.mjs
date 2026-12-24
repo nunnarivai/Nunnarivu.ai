@@ -11,6 +11,7 @@ import react from '@vitejs/plugin-react'
 import { mkdir, readFile, writeFile, readdir, rm, copyFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { apiRoot, getJson, listPosts, normalizePost } from '../api/_blog.js'
 
 const esc = (s = '') =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -49,6 +50,7 @@ function withHead(template, page, { type = 'website', ldId = 'site-json-ld', ext
     <meta property="og:description" content="${esc(page.description)}" />
     <meta property="og:url" content="${esc(page.canonical)}" />
     <meta property="og:image" content="${esc(page.ogImage)}" />
+    <meta property="og:image:alt" content="${esc(page.title)}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${esc(page.title)}" />
     <meta name="twitter:description" content="${esc(page.description)}" />
@@ -66,44 +68,25 @@ const stripHead = (html) =>
 
 const ROOT = '<div id="root"></div>'
 
+/** Short plain-text summary from the article body, for posts published without one. */
+function summarise(html) {
+  const text = (safeArticleHtml(html).match(/<p>([\s\S]*?)<\/p>/g) ?? [])
+    .map((p) => decode(p.replace(/<[^>]+>/g, '')))
+    .join(' ')
+    .trim()
+  return text.length <= 158 ? text : `${text.slice(0, 157).replace(/\s+\S*$/, '')}…`
+}
+
 async function fetchPosts(env) {
-  const base = env.VITE_BLOG_API_BASE_URL?.replace(/\/$/, '')
-  if (!base || base.includes('api.example.com')) return []
-  const root = `${base}/api/v1/public/sites/${env.VITE_BLOG_SITE_KEY || 'nunnarivu'}/blogs`
-  const get = async (url) => {
-    const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10000) })
-    if (!res.ok) throw new Error(`${res.status} ${url}`)
-    return res.json()
-  }
-  const image = (v) => {
-    const s = v && typeof v === 'object' ? v.url ?? v.publicUrl ?? v.public_url ?? v.src ?? v.path : v
-    if (!s || /^data:/.test(s)) return null
-    return /^https?:/.test(s) ? s : `${base}/${String(s).replace(/^\//, '')}`
-  }
-  const normalize = (p) => ({
-    slug: p.slug,
-    title: p.title,
-    excerpt: p.excerpt ?? p.summary ?? p.description ?? '',
-    coverImage: image(p.coverImage ?? p.cover_image ?? p.featuredImage ?? p.coverImageUrl ?? p.cover_image_url),
-    publishedAt: p.publishedAt ?? p.published_at ?? p.publishAt ?? null,
-    updatedAt: p.updatedAt ?? p.updated_at ?? null,
-    authorName: p.author?.name ?? p.authorName ?? (typeof p.author === 'string' ? p.author : ''),
-    content: p.content ?? p.body ?? p.html ?? '',
-  })
+  const root = apiRoot(env)
+  if (!root) return []
   try {
-    const list = []
-    for (let page = 1; page <= 20; page++) {
-      const d = await get(`${root}?page=${page}&limit=50`)
-      const items = d.items ?? d.blogs ?? d.posts ?? d.data ?? []
-      list.push(...items)
-      if (!items.length || page >= (d.pagination?.totalPages ?? d.totalPages ?? 1)) break
-    }
     const posts = []
-    for (const item of list) {
-      if (!/^[a-z0-9][a-z0-9-]*$/i.test(item.slug ?? '')) continue
+    for (const item of await listPosts(env)) {
       try {
-        const d = await get(`${root}/${item.slug}`)
-        posts.push(normalize({ ...item, ...(d.blog ?? d.post ?? d.data ?? d) }))
+        const d = await getJson(`${root}/${item.slug}`)
+        const post = normalizePost({ ...item, ...(d.blog ?? d.post ?? d.data ?? d) }, env)
+        posts.push({ ...post, excerpt: post.excerpt || summarise(post.content) })
       } catch (err) {
         console.warn(`[prerender] skipped blog "${item.slug}": ${err.message}`)
       }
@@ -196,13 +179,20 @@ export async function prerender({ root, outDir, env }) {
   const urls = [
     ...app.PAGES.map((p) => ({ loc: p.canonical })),
     { loc: app.BLOG_META.canonical },
-    ...posts.map((p) => ({ loc: `${app.SITE_URL}/blogs/${p.slug}`, mod: (p.updatedAt || p.publishedAt || '').slice(0, 10) })),
   ]
+  // Blog posts live in /sitemap-blogs.xml, which api/blog-feed.js builds on request,
+  // so newly published posts are listed without a redeploy.
+  await writeFile(
+    join(dist, 'sitemap-pages.xml'),
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
+      .map((u) => `  <url><loc>${esc(u.loc)}</loc></url>`)
+      .join('\n')}\n</urlset>\n`
+  )
   await writeFile(
     join(dist, 'sitemap.xml'),
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
-      .map((u) => `  <url><loc>${esc(u.loc)}</loc>${u.mod ? `<lastmod>${u.mod}</lastmod>` : ''}</url>`)
-      .join('\n')}\n</urlset>\n`
+    `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['sitemap-pages.xml', 'sitemap-blogs.xml']
+      .map((f) => `  <sitemap><loc>${app.SITE_URL}/${f}</loc></sitemap>`)
+      .join('\n')}\n</sitemapindex>\n`
   )
   const llms = app.buildLlms(posts)
   await writeFile(join(dist, 'llms.txt'), llms.short)

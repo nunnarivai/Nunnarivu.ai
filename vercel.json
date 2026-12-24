@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/sitemap-blogs.xml",
+      "destination": "/api/blog-feed?type=sitemap"
+    },
+    {
+      "source": "/rss.xml",
+      "destination": "/api/blog-feed?type=rss"
+    },
+    {
       "source": "/((?!api|assets|_vercel|favicon|apple-touch-icon|android-chrome|site\\.webmanifest|robots\\.txt|sitemap\\.xml|llms\\.txt|llms-full\\.txt).*)",
       "destination": "/app-shell.html"
     }

@@ -26,6 +26,10 @@ interface MegaFooterProps {
   onRequestService?: (service: ContactServiceOption) => void;
 }
 
+/** Let the browser handle new-tab / new-window clicks. */
+const opensElsewhere = (e: React.MouseEvent) =>
+  e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
+
 export const MegaFooter: React.FC<MegaFooterProps> = ({
   variant = 'enterprise',
   onSelectShowcaseCategory,
@@ -48,6 +52,11 @@ export const MegaFooter: React.FC<MegaFooterProps> = ({
     } else {
       navigate(`/#${sectionId}`);
     }
+  };
+
+  const handleEnterpriseLink = () => {
+    if (onRequestService && isLanding) onRequestService('Enterprise AI Solutions');
+    else scrollToSection('enterprise-contact');
   };
 
   const handleServiceLink = (categoryId: ShowcaseCategoryId) => {
@@ -120,13 +129,17 @@ export const MegaFooter: React.FC<MegaFooterProps> = ({
                   <h3 className={styles.colHeading}>Quick Links</h3>
                   <ul className={styles.linkList}>
                     <li>
-                      <button
-                        type="button"
+                      <Link
+                        to="/"
                         className={styles.footerLink}
-                        onClick={() => scrollToSection('hero')}
+                        onClick={(e: React.MouseEvent) => {
+                          if (opensElsewhere(e)) return;
+                          e.preventDefault();
+                          scrollToSection('hero');
+                        }}
                       >
                         Home
-                      </button>
+                      </Link>
                     </li>
                     <li>
                       <Link to="/old-site" className={styles.footerLink}>
@@ -134,31 +147,43 @@ export const MegaFooter: React.FC<MegaFooterProps> = ({
                       </Link>
                     </li>
                     <li>
-                      <button
-                        type="button"
+                      <Link
+                        to="/#creative-showcase"
                         className={styles.footerLink}
-                        onClick={() => scrollToSection('creative-showcase')}
+                        onClick={(e: React.MouseEvent) => {
+                          if (opensElsewhere(e)) return;
+                          e.preventDefault();
+                          scrollToSection('creative-showcase');
+                        }}
                       >
                         Our Services
-                      </button>
+                      </Link>
                     </li>
                     <li>
-                      <button
-                        type="button"
+                      <Link
+                        to="/#our-work"
                         className={styles.footerLink}
-                        onClick={() => scrollToSection('our-work')}
+                        onClick={(e: React.MouseEvent) => {
+                          if (opensElsewhere(e)) return;
+                          e.preventDefault();
+                          scrollToSection('our-work');
+                        }}
                       >
                         Creative Work
-                      </button>
+                      </Link>
                     </li>
                     <li>
-                      <button
-                        type="button"
+                      <Link
+                        to="/#studios"
                         className={styles.footerLink}
-                        onClick={() => scrollToSection('studios')}
+                        onClick={(e: React.MouseEvent) => {
+                          if (opensElsewhere(e)) return;
+                          e.preventDefault();
+                          scrollToSection('studios');
+                        }}
                       >
                         Cinema Studio
-                      </button>
+                      </Link>
                     </li>
                     <li>
                       <Link to="/academy" className={styles.footerLink}>
@@ -166,13 +191,17 @@ export const MegaFooter: React.FC<MegaFooterProps> = ({
                       </Link>
                     </li>
                     <li>
-                      <button
-                        type="button"
+                      <Link
+                        to="/#enterprise-contact"
                         className={styles.footerLink}
-                        onClick={() => scrollToSection('enterprise-contact')}
+                        onClick={(e: React.MouseEvent) => {
+                          if (opensElsewhere(e)) return;
+                          e.preventDefault();
+                          scrollToSection('enterprise-contact');
+                        }}
                       >
                         Contact
-                      </button>
+                      </Link>
                     </li>
                   </ul>
                 </nav>
@@ -182,55 +211,69 @@ export const MegaFooter: React.FC<MegaFooterProps> = ({
                   <h3 className={styles.colHeading}>Services</h3>
                   <ul className={styles.linkList}>
                     <li>
-                      <button
-                        type="button"
+                      <Link
+                        to="/#creative-showcase"
                         className={styles.footerLink}
-                        onClick={() => handleServiceLink('video-generation')}
+                        onClick={(e: React.MouseEvent) => {
+                          if (opensElsewhere(e)) return;
+                          e.preventDefault();
+                          handleServiceLink('video-generation');
+                        }}
                       >
                         AI Video
-                      </button>
+                      </Link>
                     </li>
                     <li>
-                      <button
-                        type="button"
+                      <Link
+                        to="/#creative-showcase"
                         className={styles.footerLink}
-                        onClick={() => handleServiceLink('image-generation')}
+                        onClick={(e: React.MouseEvent) => {
+                          if (opensElsewhere(e)) return;
+                          e.preventDefault();
+                          handleServiceLink('image-generation');
+                        }}
                       >
                         AI Image
-                      </button>
+                      </Link>
                     </li>
                     <li>
-                      <button
-                        type="button"
+                      <Link
+                        to="/#creative-showcase"
                         className={styles.footerLink}
-                        onClick={() => handleServiceLink('voice-generation')}
+                        onClick={(e: React.MouseEvent) => {
+                          if (opensElsewhere(e)) return;
+                          e.preventDefault();
+                          handleServiceLink('voice-generation');
+                        }}
                       >
                         AI Voice
-                      </button>
+                      </Link>
                     </li>
                     <li>
-                      <button
-                        type="button"
+                      <Link
+                        to="/#creative-showcase"
                         className={styles.footerLink}
-                        onClick={() => handleServiceLink('movie-creation')}
+                        onClick={(e: React.MouseEvent) => {
+                          if (opensElsewhere(e)) return;
+                          e.preventDefault();
+                          handleServiceLink('movie-creation');
+                        }}
                       >
                         AI Movie Creation
-                      </button>
+                      </Link>
                     </li>
                     <li>
-                      <button
-                        type="button"
+                      <Link
+                        to="/#enterprise-contact"
                         className={styles.footerLink}
-                        onClick={() => {
-                          if (onRequestService && isLanding) {
-                            onRequestService('Enterprise AI Solutions');
-                          } else {
-                            scrollToSection('enterprise-contact');
-                          }
+                        onClick={(e: React.MouseEvent) => {
+                          if (opensElsewhere(e)) return;
+                          e.preventDefault();
+                          handleEnterpriseLink();
                         }}
                       >
                         Enterprise AI Solutions
-                      </button>
+                      </Link>
                     </li>
                   </ul>
                 </nav>
@@ -242,7 +285,7 @@ export const MegaFooter: React.FC<MegaFooterProps> = ({
               <h3 className={styles.colHeading}>Connect</h3>
               <ul className={`${styles.linkList} ${isBlogVariant ? styles.linkListBlog : ''}`}>
                 {VERIFIED_SOCIAL_LINKS.map((soc) => (
-                  <li key={soc.id}>
+                  <li key={soc.id} className={soc.external ? undefined : styles.emailItem}>
                     <a
                       href={soc.href}
                       className={styles.footerLink}

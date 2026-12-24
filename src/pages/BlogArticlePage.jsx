@@ -87,6 +87,16 @@ function prepareArticleHtml(rawHtml) {
   return { html: doc.body.innerHTML, headings }
 }
 
+function plainSummary(html) {
+  if (!html) return ''
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  const text = Array.from(doc.querySelectorAll('p'), (p) => p.textContent.trim())
+    .filter(Boolean)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+  return text.length <= 158 ? text : `${text.slice(0, 157).replace(/\s+\S*$/, '')}…`
+}
+
 export default function BlogArticlePage() {
   const { slug } = useParams()
   const location = useLocation()
@@ -208,19 +218,24 @@ export default function BlogArticlePage() {
     return () => observer.disconnect()
   }, [status, showToc, headings])
 
-  const authorName = article?.author?.name ?? article?.authorName ?? ''
+  // The CMS login name "Admin" is not a person: credit the company instead.
+  const rawAuthor = article?.author?.name ?? article?.authorName ?? ''
+  const isOrgAuthor = /^admin$/i.test(rawAuthor.trim())
+  const authorName = isOrgAuthor ? 'Nunnarivu.ai' : rawAuthor
+  const authorType = isOrgAuthor ? 'Organization' : 'Person'
+  const fallbackSummary = useMemo(() => plainSummary(article?.content), [article?.content])
   const articleJsonLd = useMemo(() => {
     if (!article) return undefined
     return {
       datePublished: article.publishedAt || undefined,
       dateModified: article.updatedAt ?? article.publishedAt ?? undefined,
-      author: authorName ? [{ '@type': 'Person', name: authorName }] : undefined,
+      author: authorName ? [{ '@type': authorType, name: authorName }] : undefined,
     }
-  }, [article, authorName])
+  }, [article, authorName, authorType])
 
   usePageMeta({
     title: article ? `${article.title} · Nunnarivu.ai` : 'Article · Nunnarivu.ai',
-    description: article?.excerpt || article?.description || undefined,
+    description: article?.excerpt || article?.description || fallbackSummary || undefined,
     ogImage: article?.coverImage || undefined,
     ogType: 'article',
     canonical: `https://www.nunnarivu.ai/blogs/${slug}`,
@@ -259,7 +274,7 @@ export default function BlogArticlePage() {
     return (
       <main id="main" className={styles.journalMain} data-testid="article-loading">
         <section className={styles.articleHero}>
-          <div className="hf-container">
+          <div className={`hf-container ${styles.articleHeroGrid} ${styles.articleHeroSplit}`}>
             <div className={styles.articleHeroInner}>
               <div className={styles.contextNavRow}>
                 <Link to={backHref} className={styles.backLink}>
@@ -270,7 +285,9 @@ export default function BlogArticlePage() {
               <div className={`${styles.skeletonBlock} ${styles.skeletonDark}`} style={{ width: '120px', height: '26px', marginBottom: '18px' }} />
               <div className={`${styles.skeletonBlock} ${styles.skeletonDark}`} style={{ width: '88%', height: '44px', marginBottom: '12px' }} />
               <div className={`${styles.skeletonBlock} ${styles.skeletonDark}`} style={{ width: '64%', height: '44px', marginBottom: '22px' }} />
-              <div className={`${styles.skeletonBlock} ${styles.skeletonDark}`} style={{ width: '100%', height: '380px', borderRadius: '20px' }} />
+            </div>
+            <div className={styles.articleCoverWrap}>
+              <div className={`${styles.skeletonBlock} ${styles.skeletonDark}`} style={{ width: '100%', aspectRatio: '16 / 9', borderRadius: '20px' }} />
             </div>
           </div>
         </section>
@@ -377,7 +394,9 @@ export default function BlogArticlePage() {
       <article ref={articleRef} itemScope itemType="https://schema.org/Article">
         {/* ─── DARK VIOLET EDITORIAL ARTICLE HEADER ─── */}
         <header className={styles.articleHero}>
-          <div className="hf-container">
+          <div
+            className={`hf-container ${styles.articleHeroGrid} ${article.coverImage && !coverImgFailed ? styles.articleHeroSplit : ''}`}
+          >
             <div className={styles.articleHeroInner}>
               <div className={styles.contextNavRow}>
                 <Link to={backHref} className={styles.backLink} data-testid="article-back-blogs">
@@ -407,7 +426,7 @@ export default function BlogArticlePage() {
                       className={`${styles.metaItem} ${styles.metaAuthor}`}
                       itemProp="author"
                       itemScope
-                      itemType="https://schema.org/Person"
+                      itemType={`https://schema.org/${authorType}`}
                     >
                       <User size={14} aria-hidden="true" />
                       <span itemProp="name">{authorName}</span>
@@ -566,6 +585,27 @@ export default function BlogArticlePage() {
                   </ul>
                 </aside>
               )}
+
+              {/* Wide screens only: share and contact panel beside the article */}
+              <aside className={styles.sideRail} aria-label="Share and contact">
+                <p className={styles.tocHeading}>Share this article</p>
+                <button
+                  type="button"
+                  className={`${styles.shareBtn} ${styles.shareBtnLight}`}
+                  onClick={handleCopyLink}
+                >
+                  {copied ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+                  <span>{copied ? 'Link copied' : 'Copy link'}</span>
+                </button>
+                <hr className={styles.railRule} />
+                <p className={styles.railTitle}>Working on something similar?</p>
+                <p className={styles.railText}>
+                  Talk to Nunnarivu.ai about AI video, film and enterprise automation.
+                </p>
+                <Link to="/#enterprise-contact" className={styles.primaryBtn}>
+                  Contact Sales
+                </Link>
+              </aside>
             </div>
           </div>
         </section>
@@ -589,7 +629,7 @@ export default function BlogArticlePage() {
               </Link>
             </div>
 
-            <div className={styles.cardGrid}>
+            <div className={`${styles.cardGrid} ${styles.relatedGrid}`}>
               {relatedPosts.map((post) => (
                 <PostCard
                   key={post.slug ?? post.id}
