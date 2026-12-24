@@ -1553,3 +1553,87 @@
     transform: none !important;
   }
 }
+
+/* ==========================================================================
+   FULL-WIDTH BLOG: slim gutters and no width cap, on every screen
+   ========================================================================== */
+:global(.new-site-root[data-blog-shell]) {
+  --container-max: 100vw;
+  --container-pad: clamp(14px, 1.25vw, 32px);
+}
+
+.heroSubtitle,
+.articleSummary {
+  max-width: none;
+}
+
+.readingGrid:not(.readingGridWithToc) > div:first-child {
+  max-width: none;
+}
+
+/* Tall covers stay within the screen; wide ones use the full column */
+.articleCoverImg {
+  max-height: 86vh;
+}
+
+@media (min-width: 1100px) {
+  .readingGrid {
+    gap: clamp(28px, 2.4vw, 56px);
+  }
+
+  .readingGridWithToc {
+    grid-template-columns: clamp(210px, 15vw, 420px) minmax(0, 1fr);
+  }
+
+  .searchBox {
+    max-width: clamp(380px, 28vw, 720px);
+  }
+}
+
+@media (min-width: 1500px) {
+  .readingGrid {
+    grid-template-columns: minmax(0, 1fr) clamp(230px, 13vw, 380px);
+  }
+
+  .readingGridWithToc {
+    grid-template-columns: clamp(250px, 15vw, 420px) minmax(0, 1fr) clamp(230px, 13vw, 380px);
+  }
+}
+
+/* Wide desktop and up: type grows with the column so lines stay readable */
+@media (min-width: 1800px) {
+  .articleProse {
+    font-size: clamp(20px, 1.08vw, 32px);
+  }
+
+  .tocLink {
+    font-size: clamp(14px, 0.75vw, 20px);
+  }
+}
+
+/* 2K / 4K: larger headings and card text */
+@media (min-width: 2200px) {
+  .heroTitle,
+  .articleHeroSplit .articleTitle {
+    font-size: clamp(3.35rem, 2.7vw, 6rem);
+  }
+
+  .heroSubtitle,
+  .articleSummary {
+    font-size: clamp(1.25rem, 1vw, 2rem);
+  }
+
+  .featuredTitle {
+    font-size: clamp(2.25rem, 1.9vw, 4rem);
+  }
+
+  .cardTitle {
+    font-size: clamp(1.4rem, 1.05vw, 2.4rem);
+  }
+
+  .cardExcerpt,
+  .railText,
+  .railTitle {
+    font-size: clamp(1rem, 0.75vw, 1.6rem);
+  }
+}
