@@ -10,6 +10,8 @@ export interface CareerRole {
 
 export interface CareerGroup {
   title: string;
+  /** Which part of the company the roles belong to */
+  team: string;
   roles: CareerRole[];
 }
 
@@ -27,78 +29,113 @@ export const JOB_TERMS = {
 /** Open roles on /careers and the homepage. Delete a role here to close it everywhere. */
 export const CAREER_GROUPS: CareerGroup[] = [
   {
-    title: 'Story and screenplay',
+    title: 'AI and software solutions',
+    team: 'Nunnarivu.ai',
     roles: [
       {
-        id: 'story-writer',
-        title: 'Story Writer',
-        summary: 'Find the idea, the characters and the ending for short films and ad films.',
-        work: ['Pitch concepts and loglines', 'Develop characters and story worlds', 'Shape brand briefs into stories people remember'],
-        bring: 'Two or three original stories, in Tamil or English.',
-      },
-      {
-        id: 'screenplay-writer',
-        title: 'Screenplay Writer',
-        summary: 'Turn a story into scenes, dialogue and a shot list that an AI production can follow.',
-        work: ['Write scenes and dialogue', 'Break scripts into shots', 'Revise with the director as shots come back'],
-        bring: 'One screenplay sample, any length.',
-      },
-    ],
-  },
-  {
-    title: 'Direction and ad shoots',
-    roles: [
-      {
-        id: 'ai-film-director',
-        title: 'AI Film Director',
-        summary: 'Direct short films made with generative AI, from first storyboard to final cut.',
-        work: ['Set the look, pace and performance', 'Direct camera, light and blocking shot by shot', 'Keep characters and locations consistent'],
-        bring: 'A film, reel or storyboard you directed.',
-      },
-      {
-        id: 'ad-shoot-cinematographer',
-        title: 'Ad Shoot Cinematographer',
-        summary: 'Shoot products, people and places for ad films, and plates that we extend with AI.',
-        work: ['Plan and light ad shoots', 'Capture live-action footage and plates', 'Match real footage with AI-generated shots'],
-        bring: 'A showreel or a few finished ads.',
-      },
-    ],
-  },
-  {
-    title: 'AI film-making',
-    roles: [
-      {
-        id: 'ai-video-artist',
-        title: 'AI Video Artist',
-        summary: 'Create the shots: characters, environments and motion made with generative tools.',
-        work: ['Build character and location references', 'Generate and refine video shots', 'Fix continuity between shots'],
-        bring: 'AI video or image work, with a note on how you made it.',
+        id: 'ai-engineer',
+        title: 'AI Engineer',
+        summary: 'Build AI features into software that companies use every day.',
+        work: [
+          'Connect language, vision and speech models to business software',
+          "Build assistants that answer from a company's own documents",
+          'Test answers for accuracy, speed and cost',
+        ],
+        bring: 'An AI project you built, with a link or code.',
       },
       {
         id: 'agentic-ai-workflow-engineer',
-        title: 'Agentic AI Workflow Engineer',
-        summary: 'Build AI agents that take repetitive production work off the film team.',
-        work: ['Automate steps from script to shot list to edit', 'Connect AI models, storage and review tools', 'Keep a person in charge of every creative decision'],
-        bring: 'An automation, agent or tool you built.',
+        title: 'Agentic AI Engineer',
+        summary: 'Build AI agents that plan and finish multi-step work, with a person in charge.',
+        work: [
+          'Design agents that use tools, data and approvals',
+          'Connect agents to email, CRM and internal systems',
+          'Add checks, logs and human review',
+        ],
+        bring: 'An agent, automation or tool you built.',
+      },
+      {
+        id: 'ai-automation-engineer',
+        title: 'AI Automation Engineer',
+        summary: 'Take repetitive work off industry teams by automating how it flows.',
+        work: [
+          'Map how a team works today',
+          'Build automations with APIs, scripts and AI models',
+          'Keep them running and measure the hours saved',
+        ],
+        bring: 'A workflow you automated, and what it replaced.',
+      },
+      {
+        id: 'machine-learning-engineer',
+        title: 'Machine Learning Engineer',
+        summary: 'Train and test models on real industry data, from images to sensor readings.',
+        work: [
+          'Prepare and label data',
+          'Train, compare and tune models',
+          'Put working models behind an API',
+        ],
+        bring: 'A model or notebook you made, with its results.',
+      },
+      {
+        id: 'full-stack-developer-ai',
+        title: 'Full Stack Developer, AI Products',
+        summary: "Build the web apps and dashboards that put our AI in people's hands.",
+        work: [
+          'Build interfaces with React',
+          'Write APIs and work with databases',
+          'Ship, monitor and improve live products',
+        ],
+        bring: 'A live app or a GitHub link.',
+      },
+      {
+        id: 'prompt-engineer',
+        title: 'Prompt Engineer',
+        summary: 'Write and test the instructions that make AI give reliable results.',
+        work: [
+          'Design prompts for business tasks',
+          'Compare models and score their answers',
+          'Build prompt libraries that teams can reuse',
+        ],
+        bring: 'Three prompts you are proud of, with their results.',
       },
     ],
   },
   {
-    title: 'Edit and sound',
+    title: 'AI training',
+    team: 'Nunnarivu.ai Academy',
     roles: [
       {
-        id: 'video-editor',
-        title: 'Video Editor',
-        summary: 'Cut short films, ads and vertical videos that hold attention to the last frame.',
-        work: ['Edit AI-generated and live-action footage', 'Colour, titles and finishing', 'Deliver for cinema, YouTube and Reels'],
-        bring: 'A reel or three finished edits.',
+        id: 'ai-trainer',
+        title: 'AI Trainer',
+        summary: 'Teach students and working teams to use AI on real tasks.',
+        work: [
+          'Run hands-on AI workshops',
+          'Guide learners through real projects',
+          'Answer questions in Tamil and English',
+        ],
+        bring: 'A short video of you explaining one AI topic.',
       },
       {
-        id: 'audio-engineer',
-        title: 'Audio Engineer',
-        summary: 'Give the film its voice: dialogue, sound design, music and the final mix.',
-        work: ['Record and clean voices', 'Design sound effects and ambience', 'Mix and master for every platform'],
-        bring: 'Mixes or sound design samples.',
+        id: 'ai-curriculum-developer',
+        title: 'AI Curriculum Developer',
+        summary: 'Turn fast-moving AI tools into clear lessons and projects.',
+        work: [
+          'Plan courses for students and industry teams',
+          'Write lessons, exercises and project briefs',
+          'Update material as tools change',
+        ],
+        bring: 'One lesson or tutorial you wrote.',
+      },
+      {
+        id: 'industry-ai-program-coordinator',
+        title: 'Industry AI Program Coordinator',
+        summary: 'Connect companies and colleges with the AI training they need.',
+        work: [
+          'Learn what skills each company or college needs',
+          'Plan batches, schedules and trainers',
+          'Track learner progress and feedback',
+        ],
+        bring: 'An event, course or team you organised.',
       },
     ],
   },
@@ -106,8 +143,11 @@ export const CAREER_GROUPS: CareerGroup[] = [
 
 export const CAREER_ROLES = CAREER_GROUPS.flatMap((g) => g.roles);
 
+export const careerTeam = (id: string) =>
+  CAREER_GROUPS.find((g) => g.roles.some((r) => r.id === id))?.team ?? 'Nunnarivu.ai';
+
 const template = (role: string) =>
-  [`Role: ${role}`, 'Name:', 'City:', 'Phone:', 'Portfolio or work link:', 'Can start from:', '', 'About me:', ''];
+  [`Role: ${role}`, 'Name:', 'City:', 'Phone:', 'Project, GitHub or work link:', 'Can start from:', '', 'About me:', ''];
 
 export function applyLinks(role: string) {
   const subject = `Application: ${role}`;

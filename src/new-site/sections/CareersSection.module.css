@@ -35,11 +35,21 @@
   background: var(--btn-violet-hover);
 }
 
-.list {
-  list-style: none;
+.teams {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  column-gap: clamp(24px, 3vw, 56px);
+  gap: 32px clamp(24px, 3vw, 56px);
+}
+
+.team {
+  padding-bottom: 10px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--light-accent);
+}
+
+.list {
+  list-style: none;
 }
 
 .role.role {
@@ -66,7 +76,7 @@
 }
 
 @media (min-width: 640px) {
-  .list {
+  .teams {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

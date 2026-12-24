@@ -1,4 +1,11 @@
 {
+  "redirects": [
+    {
+      "source": "/careers/:old(story-writer|screenplay-writer|ai-film-director|ad-shoot-cinematographer|ai-video-artist|video-editor|audio-engineer)",
+      "destination": "/careers",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/sitemap-blogs.xml",

@@ -7,7 +7,7 @@ import { MegaFooter } from '../sections/MegaFooter';
 import { applyLinks, CAREER_GROUPS, JOB_TERMS, type CareerRole } from '../data/careersData';
 import styles from './CareersPage.module.css';
 
-const HERO_IMAGE = '/assets/images/Generative AI Media.jpeg';
+const HERO_IMAGE = '/assets/images/AI Business Solutions.jpeg';
 
 export const ApplyLinks: React.FC<{ role: string }> = ({ role }) => {
   const links = applyLinks(role);
@@ -74,17 +74,17 @@ export const CareersPage: React.FC = () => {
                 <ArrowLeft size={15} aria-hidden="true" />
                 <span>Back to Home</span>
               </Link>
-              <h1 className={styles.heroTitle}>Make films with us, and with AI</h1>
+              <h1 className={styles.heroTitle}>Build AI that industry can use</h1>
               <p className={styles.heroLead}>
-                Nunnarivu.ai makes short films and ad films with generative and agentic AI. We are
-                urgently looking for interns at our Thiruchi office: writers, directors, editors,
-                sound people and AI artists who care about the story first.
+                Nunnarivu.ai builds AI software solutions for companies, and Nunnarivu.ai Academy
+                trains people to use AI at work. We are urgently looking for interns for both at our
+                Thiruchi office.
               </p>
               <a href="#roles" className={styles.primaryBtn}>
                 See the roles
               </a>
             </div>
-            <img src={HERO_IMAGE} alt="Film crew working on a studio set" className={styles.heroImg} />
+            <img src={HERO_IMAGE} alt="A young team working together at computers in an office" className={styles.heroImg} />
           </div>
         </section>
 
@@ -94,7 +94,10 @@ export const CareersPage: React.FC = () => {
           </div>
           {CAREER_GROUPS.map((group) => (
             <section key={group.title} className={`hf-container ${styles.group}`}>
-              <h2 className={styles.groupTitle}>{group.title}</h2>
+              <h2 className={styles.groupTitle}>
+                {group.title}
+                <span className={styles.groupTeam}>{group.team}</span>
+              </h2>
               <div className={styles.roleList}>
                 {group.roles.map((role) => (
                   <article key={role.id} id={role.id} className={styles.role}>
@@ -118,8 +121,8 @@ export const CareersPage: React.FC = () => {
             <div>
               <h2 className={styles.openTitle}>Your skill is not on the list?</h2>
               <p className={styles.openText}>
-                If you make films, music, design or AI tools, show us your work and tell us where you
-                would fit.
+                If you work with AI, software, data or teaching, show us what you have made and tell
+                us where you would fit.
               </p>
             </div>
             <ApplyLinks role="Open application" />

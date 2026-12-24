@@ -4,7 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { careerRoleMeta, CAREERS_META } from '../../seo/siteSeo';
 import { MegaFooter } from '../sections/MegaFooter';
-import { CAREER_ROLES } from '../data/careersData';
+import { CAREER_ROLES, careerTeam } from '../data/careersData';
 import { ApplyLinks, JobFacts, RoleDetail } from './CareersPage';
 import styles from './CareersPage.module.css';
 
@@ -24,7 +24,9 @@ export const CareerRolePage: React.FC = () => {
               <span>All careers</span>
             </Link>
             <h1 className={`${styles.heroTitle} ${styles.roleHeroTitle}`}>{role.title} internship</h1>
-            <p className={styles.heroLead}>{role.summary}</p>
+            <p className={styles.heroLead}>
+              {role.summary} You will work with {careerTeam(role.id)}.
+            </p>
             <ApplyLinks role={role.title} />
           </div>
         </section>

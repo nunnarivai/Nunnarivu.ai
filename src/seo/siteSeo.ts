@@ -41,9 +41,9 @@ export const ABOUT_META = {
 };
 
 export const CAREERS_META = {
-  title: 'AI Film-Making Internships in Thiruchi | Nunnarivu.ai',
+  title: 'AI Internships in Thiruchi | Nunnarivu.ai',
   description:
-    'AI film-making internships at Nunnarivu.ai, Thiruchi: story, screenplay, direction, ad shoots, AI video, editing and audio. Apply now.',
+    'AI internships in Thiruchi at Nunnarivu.ai and its Academy: AI engineering, agentic AI, automation, machine learning, full stack and AI training.',
   canonical: `${SITE_URL}/careers`,
   ogImage: OG_COVER,
 };
