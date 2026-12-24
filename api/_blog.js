@@ -12,6 +12,25 @@ export function apiRoot(env) {
   return `${base}/api/v1/public/sites/${env.VITE_BLOG_SITE_KEY || 'nunnarivu'}/blogs`
 }
 
+export const decode = (s) =>
+  s
+    .replace(/&nbsp;|&#160;/g, ' ')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;|&apos;|&rsquo;/g, "'")
+    .replace(/&amp;/g, '&')
+
+/** Short plain-text summary from the article body, for posts published without one. */
+export function summarise(html = '') {
+  const text = [...html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
+    .map((m) => decode(m[1].replace(/<[^>]+>/g, ' ')))
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return text.length <= 158 ? text : `${text.slice(0, 157).replace(/\s+\S*$/, '')}…`
+}
+
 export async function getJson(url) {
   const res = await fetch(url, {
     headers: { Accept: 'application/json' },

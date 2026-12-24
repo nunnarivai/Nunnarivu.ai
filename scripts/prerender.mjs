@@ -11,20 +11,11 @@ import react from '@vitejs/plugin-react'
 import { mkdir, readFile, writeFile, readdir, rm, copyFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { apiRoot, getJson, listPosts, normalizePost } from '../api/_blog.js'
+import { apiRoot, decode, getJson, listPosts, normalizePost, summarise } from '../api/_blog.js'
 
 const esc = (s = '') =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const json = (o) => JSON.stringify(o).replace(/</g, '\\u003c')
-
-const decode = (s) =>
-  s
-    .replace(/&nbsp;|&#160;/g, ' ')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#0?39;|&apos;|&rsquo;/g, "'")
-    .replace(/&amp;/g, '&')
 
 /** CMS HTML -> escaped headings, paragraphs and list items only (no attributes, no scripts). */
 function safeArticleHtml(html = '') {
@@ -67,15 +58,6 @@ const stripHead = (html) =>
     .replace(/\s*<link rel="canonical"[^>]*>/, '')
 
 const ROOT = '<div id="root"></div>'
-
-/** Short plain-text summary from the article body, for posts published without one. */
-function summarise(html) {
-  const text = (safeArticleHtml(html).match(/<p>([\s\S]*?)<\/p>/g) ?? [])
-    .map((p) => decode(p.replace(/<[^>]+>/g, '')))
-    .join(' ')
-    .trim()
-  return text.length <= 158 ? text : `${text.slice(0, 157).replace(/\s+\S*$/, '')}…`
-}
 
 async function fetchPosts(env) {
   const root = apiRoot(env)
@@ -197,7 +179,10 @@ export async function prerender({ root, outDir, env }) {
   const llms = app.buildLlms(posts)
   await writeFile(join(dist, 'llms.txt'), llms.short)
   await writeFile(join(dist, 'llms-full.txt'), llms.full)
-  await copyFile(join(root, 'public/robots.txt'), join(dist, 'robots.txt'))
+  // robots.txt and the IndexNow key file
+  for (const file of await readdir(join(root, 'public'))) {
+    await copyFile(join(root, 'public', file), join(dist, file))
+  }
   await rm(ssrDir, { recursive: true, force: true })
   console.log(`[prerender] ${app.PAGES.length} pages, ${posts.length} blog posts, ${urls.length} sitemap URLs`)
 }

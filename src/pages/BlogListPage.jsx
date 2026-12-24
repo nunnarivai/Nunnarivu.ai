@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { Link, useSearchParams, useLocation } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Search, X, RefreshCw } from 'lucide-react'
 import { usePageMeta } from '../hooks/usePageMeta'
-import { listBlogs, formatBlogDate } from '../lib/blogService'
+import { getBlog, listBlogs, formatBlogDate, plainSummary } from '../lib/blogService'
 import PostCard from '../components/blog/PostCard'
 import BlogPagination from '../components/blog/BlogPagination'
 import BlogSkeleton, { FeaturedSkeleton } from '../components/blog/BlogSkeleton'
@@ -65,6 +65,23 @@ export default function BlogListPage() {
     if (status !== 'ok' || page !== 1 || isFiltering || posts.length === 0) return null
     return posts.find((p) => p.featured) ?? posts[0]
   }, [status, page, isFiltering, posts])
+
+  // A featured post published without a summary gets one from its article text
+  const [autoSummary, setAutoSummary] = useState({ slug: '', text: '' })
+  useEffect(() => {
+    if (!featuredPost || featuredPost.excerpt) return undefined
+    let active = true
+    getBlog(featuredPost.slug)
+      .then((data) => {
+        if (active) setAutoSummary({ slug: featuredPost.slug, text: plainSummary(data.blog?.content) })
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [featuredPost])
+  const featuredSummary =
+    featuredPost?.excerpt || (autoSummary.slug === featuredPost?.slug ? autoSummary.text : '')
 
   // Filtered articles across title, summary/excerpt, category, tags, and content
   const filteredPosts = useMemo(() => {
@@ -162,8 +179,8 @@ export default function BlogListPage() {
 
                   <h2 className={styles.featuredTitle}>{featuredPost.title}</h2>
 
-                  {featuredPost.excerpt && (
-                    <p className={styles.featuredExcerpt}>{featuredPost.excerpt}</p>
+                  {featuredSummary && (
+                    <p className={styles.featuredExcerpt}>{featuredSummary}</p>
                   )}
 
                   <div className={styles.featuredMeta}>

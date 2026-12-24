@@ -139,3 +139,14 @@ export async function getBlog(slug, { forceRefresh = false, bypassCache = false 
   postCache.set(slug, { ts: Date.now(), data: normalized })
   return normalized
 }
+
+/** Short plain-text summary from article HTML, for posts published without one. */
+export function plainSummary(html) {
+  if (!html) return ''
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  const text = Array.from(doc.querySelectorAll('p'), (p) => p.textContent.trim())
+    .filter(Boolean)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+  return text.length <= 158 ? text : `${text.slice(0, 157).replace(/\s+\S*$/, '')}…`
+}

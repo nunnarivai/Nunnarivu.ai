@@ -13,7 +13,7 @@ import {
   ChevronDown,
 } from 'lucide-react'
 import { usePageMeta } from '../hooks/usePageMeta'
-import { getBlog, listBlogs, formatBlogDate } from '../lib/blogService'
+import { getBlog, listBlogs, formatBlogDate, plainSummary } from '../lib/blogService'
 import PostCard from '../components/blog/PostCard'
 import styles from '../styles/blog.module.css'
 
@@ -85,16 +85,6 @@ function prepareArticleHtml(rawHtml) {
   })
 
   return { html: doc.body.innerHTML, headings }
-}
-
-function plainSummary(html) {
-  if (!html) return ''
-  const doc = new DOMParser().parseFromString(html, 'text/html')
-  const text = Array.from(doc.querySelectorAll('p'), (p) => p.textContent.trim())
-    .filter(Boolean)
-    .join(' ')
-    .replace(/\s+/g, ' ')
-  return text.length <= 158 ? text : `${text.slice(0, 157).replace(/\s+\S*$/, '')}…`
 }
 
 export default function BlogArticlePage() {

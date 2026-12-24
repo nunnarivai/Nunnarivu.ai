@@ -1,6 +1,10 @@
 /* eslint-env node */
 import nodemailer from 'nodemailer'
 
+// Where website enquiries are delivered. Kept in code so it always matches the
+// addresses published on the site (CONTACT_EMAILS in enterpriseData.ts).
+const ENQUIRY_RECIPIENTS = ['info@nunnarivu.ai', 'nunnarivu.ai@gmail.com']
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_LEN = {
   firstName: 80,
@@ -257,7 +261,6 @@ export default async function handler(req, res) {
   const smtpUser = process.env.SMTP_USER
   const smtpPass = process.env.SMTP_PASS
   const smtpFrom = process.env.SMTP_FROM || smtpUser
-  const toEmail = process.env.CONTACT_TO_EMAIL || 'info@nunnarivu.ai, nunnarivu.ai@gmail.com'
 
   if (!smtpHost || !smtpUser || !smtpPass) {
     res.statusCode = 503
@@ -288,7 +291,7 @@ export default async function handler(req, res) {
 
     const info = await transporter.sendMail({
       from: smtpFrom,
-      to: toEmail,
+      to: ENQUIRY_RECIPIENTS,
       replyTo: stripHeaderBreaks(data.businessEmail),
       subject,
       text,

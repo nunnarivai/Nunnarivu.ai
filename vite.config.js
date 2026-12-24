@@ -26,7 +26,7 @@ function localContactApi() {
     name: 'local-contact-api',
     configureServer(server) {
       const env = loadEnv(server.config.mode, __dirname, '')
-      for (const key of ['CONTACT_TO_EMAIL', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM']) {
+      for (const key of ['SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM']) {
         if (env[key] && !process.env[key]) process.env[key] = env[key]
       }
       server.middlewares.use('/api/contact', (req, res) => {

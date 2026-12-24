@@ -15,6 +15,7 @@ import { FaqSection } from './sections/FaqSection';
 import { MegaFooter } from './sections/MegaFooter';
 import { CaseStudyPage } from './pages/CaseStudyPage';
 import { AcademyPage } from './pages/AcademyPage';
+import { AboutPage } from './pages/AboutPage';
 import type { ShowcaseCategoryId, ContactServiceOption } from './data/enterpriseData';
 
 interface EnterpriseLandingPageProps {
@@ -177,6 +178,7 @@ export const NewSiteApp: React.FC = () => {
           path="academy"
           element={<AcademyPage onSelectService={setPreselectedService} />}
         />
+        <Route path="about" element={<AboutPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </div>

@@ -874,6 +874,13 @@ export const VERIFIED_SOCIAL_LINKS = [
   },
 ] as const;
 
+export const UK_OFFICE_ADDRESS_LINES = [
+  'Pro Frontend UK Pvt Ltd,',
+  'Withington Works, Burton Road,',
+  'Withington, Manchester M20 3EB,',
+  'United Kingdom',
+] as const;
+
 export const NUNNARIVU_OFFICE_ADDRESS_LINES = [
   '2nd Floor, Oorvasi Theatre Complex,',
   'Annasilai, Chinthamani,',

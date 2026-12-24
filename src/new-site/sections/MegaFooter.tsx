@@ -93,7 +93,7 @@ export const MegaFooter: React.FC<MegaFooterProps> = ({
                   <span>Our Manchester Office</span>
                 </h3>
                 <address className={styles.officeAddress}>
-                  Profronted UK Pvt Ltd
+                  Pro Frontend UK Pvt Ltd
                   <br />
                   Withington Works, Burton Road,
                   <br />
@@ -142,7 +142,7 @@ export const MegaFooter: React.FC<MegaFooterProps> = ({
                       </Link>
                     </li>
                     <li>
-                      <Link to="/old-site" className={styles.footerLink}>
+                      <Link to="/about" className={styles.footerLink}>
                         About
                       </Link>
                     </li>

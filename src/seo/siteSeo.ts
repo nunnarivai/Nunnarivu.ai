@@ -12,6 +12,7 @@ import {
 } from '../new-site/data/enterpriseData';
 import { PORTFOLIO_CASE_STUDIES } from '../new-site/data/portfolioData';
 import { ACADEMY_TRACKS } from '../new-site/data/academyData';
+import { ABOUT_FOUNDER } from '../new-site/data/aboutData';
 
 export const SITE_URL = 'https://www.nunnarivu.ai';
 const ORG_ID = `${SITE_URL}/#organization`;
@@ -27,6 +28,14 @@ export const HOME_META = {
   description:
     'Nunnarivu.ai produces AI video, images, voice and films, and builds enterprise AI automation for brands. Offices in Thiruchi, India and Manchester, UK.',
   canonical: `${SITE_URL}/`,
+  ogImage: OG_COVER,
+};
+
+export const ABOUT_META = {
+  title: 'About Nunnarivu.ai | AI Films, Automation & Training',
+  description:
+    'Nunnarivu.ai is an AI company in Thiruchi, India and Manchester, UK. Meet the company, its three divisions, how it works and what the Tamil name means.',
+  canonical: `${SITE_URL}/about`,
   ogImage: OG_COVER,
 };
 
@@ -88,6 +97,7 @@ const organization = {
       addressCountry: 'GB',
     },
   ],
+  founder: { '@type': 'Person', name: ABOUT_FOUNDER.name, jobTitle: ABOUT_FOUNDER.role },
   parentOrganization: { '@type': 'Organization', name: 'Bodhi Multiverse', url: BODHI_MULTIVERSE_URL },
   sameAs: VERIFIED_SOCIAL_LINKS.filter((s) => s.external && s.id !== 'whatsapp').map(
     (s) => s.href.split('?')[0]
@@ -153,6 +163,17 @@ export const PAGES: PrerenderPage[] = [
         name: f.question,
         acceptedAnswer: { '@type': 'Answer', text: f.answer },
       })),
+    }),
+  },
+  {
+    path: '/about',
+    ...ABOUT_META,
+    jsonLd: graph(organization, website, crumbs(['About', '/about']), {
+      '@type': 'AboutPage',
+      url: ABOUT_META.canonical,
+      name: ABOUT_META.title,
+      description: ABOUT_META.description,
+      mainEntity: { '@id': ORG_ID },
     }),
   },
   {
@@ -263,6 +284,7 @@ export function buildLlms(posts: BlogPost[]) {
     '## Main pages',
     '',
     link('Home', '/', 'Services, workflow, security practices, FAQ and enquiry form'),
+    link('About', '/about', ABOUT_META.description),
     link('Academy', '/academy', ACADEMY_META.description),
     link('Blog', '/blogs', BLOG_META.description),
     `- [RSS feed](${SITE_URL}/rss.xml): Latest blog posts`,
@@ -282,6 +304,8 @@ export function buildLlms(posts: BlogPost[]) {
 
   const full = [
     ...head,
+    `Founder: ${ABOUT_FOUNDER.name}, ${ABOUT_FOUNDER.role}. Nunnarivu (நுண்ணறிவு) is the Tamil word for intelligence.`,
+    '',
     '## Services',
     '',
     ...services.map((s) => `- ${s}`),
