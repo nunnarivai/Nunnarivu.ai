@@ -134,6 +134,27 @@ export const ContactSalesSection: React.FC<ContactSalesSectionProps> = ({
     if (submitError) setSubmitError(null);
   };
 
+  // If the form service cannot deliver, visitors can still send the same details themselves
+  const handoff = (() => {
+    const lines = [
+      `Name: ${values.firstName.trim()} ${values.lastName.trim()}`,
+      `Company: ${values.companyName.trim()}`,
+      values.jobTitle.trim() && `Job title: ${values.jobTitle.trim()}`,
+      `Email: ${values.businessEmail.trim()}`,
+      values.phone.trim() && `Phone: ${values.phone.trim()}`,
+      values.website.trim() && `Website: ${values.website.trim()}`,
+      `Service: ${values.interest}`,
+      '',
+      values.message.trim().slice(0, 1500),
+    ].filter((line) => line !== false && line !== undefined && (line === '' || Boolean(line)));
+    const text = lines.join('\r\n');
+    const subject = `Website enquiry: ${values.interest} (${values.companyName.trim()})`;
+    return {
+      email: `mailto:${CONTACT_EMAILS.join(',')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`,
+      whatsapp: `https://wa.me/917305484337?text=${encodeURIComponent(`${subject}\n\n${text}`)}`,
+    };
+  })();
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
@@ -178,13 +199,14 @@ export const ContactSalesSection: React.FC<ContactSalesSectionProps> = ({
           setErrors(payload.fieldErrors);
         }
         setSubmitError(
-          payload?.error ||
-            'We could not submit your enquiry right now. Please try again shortly.'
+          response.status < 500 && payload?.error
+            ? payload.error
+            : 'Your enquiry has not been sent yet. The form could not deliver it.'
         );
       }
     } catch {
       setSubmitError(
-        'Network error while reaching the enquiry service. Please check your connection and try again.'
+        'Your enquiry has not been sent yet. Please check your connection and try again.'
       );
     } finally {
       setIsSubmitting(false);
@@ -283,22 +305,25 @@ export const ContactSalesSection: React.FC<ContactSalesSectionProps> = ({
                 <div className={styles.errorBanner} role="alert">
                   <AlertCircle size={16} className={styles.errorBannerIcon} />
                   <div>
-                    <p>{submitError}</p>
+                    <p>
+                      <strong>{submitError}</strong>
+                    </p>
                     <p className={styles.errorBannerFallback}>
-                      Direct channels:{' '}
-                      {CONTACT_EMAILS.map((address) => (
-                        <React.Fragment key={address}>
-                          <a href={`mailto:${address}`}>{address}</a> ·{' '}
-                        </React.Fragment>
-                      ))}
+                      Send it now with your details already filled in:
+                    </p>
+                    <div className={styles.handoffRow}>
+                      <a href={handoff.email} className={styles.handoffBtn}>
+                        Send by email
+                      </a>
                       <a
-                        href="https://wa.me/917305484337"
+                        href={handoff.whatsapp}
                         target="_blank"
                         rel="noopener noreferrer"
+                        className={styles.handoffBtn}
                       >
-                        WhatsApp
+                        Send on WhatsApp
                       </a>
-                    </p>
+                    </div>
                   </div>
                 </div>
               )}

@@ -336,10 +336,27 @@
   color: var(--light-text-secondary);
 }
 
-.errorBannerFallback a {
-  color: var(--light-accent);
+.handoffRow {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.handoffBtn.handoffBtn {
+  min-height: 42px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-control);
+  background: var(--btn-violet);
+  color: #ffffff;
+  font-size: 13.5px;
   font-weight: 600;
-  text-decoration: underline;
+}
+
+.handoffBtn:hover {
+  background: var(--btn-violet-hover);
 }
 
 .textarea {

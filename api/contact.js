@@ -255,7 +255,7 @@ export default async function handler(req, res) {
     return
   }
 
-  const smtpHost = process.env.SMTP_HOST
+  const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com'
   const smtpPort = parseInt(process.env.SMTP_PORT || '465', 10)
   const smtpSecure = process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : smtpPort === 465
   const smtpUser = process.env.SMTP_USER
