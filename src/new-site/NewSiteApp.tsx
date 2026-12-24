@@ -17,6 +17,7 @@ import { MegaFooter } from './sections/MegaFooter';
 import { CaseStudyPage } from './pages/CaseStudyPage';
 import { AcademyPage } from './pages/AcademyPage';
 import { AboutPage } from './pages/AboutPage';
+import { CareerRolePage } from './pages/CareerRolePage';
 import { CareersPage } from './pages/CareersPage';
 import type { ShowcaseCategoryId, ContactServiceOption } from './data/enterpriseData';
 
@@ -184,6 +185,7 @@ export const NewSiteApp: React.FC = () => {
           element={<AcademyPage onSelectService={setPreselectedService} />}
         />
         <Route path="careers" element={<CareersPage />} />
+        <Route path="careers/:roleId" element={<CareerRolePage />} />
         <Route path="about" element={<AboutPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

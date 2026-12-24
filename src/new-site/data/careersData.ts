@@ -13,6 +13,17 @@ export interface CareerGroup {
   roles: CareerRole[];
 }
 
+/** Terms shared by every role below. Update datePosted when roles are re-advertised. */
+export const JOB_TERMS = {
+  datePosted: '2026-12-24',
+  facts: [
+    ['Type', 'Internship'],
+    ['Place', 'Thiruchi office, Tamil Nadu'],
+    ['Stipend', 'Decided after discussion'],
+    ['Start', 'Urgent, apply now'],
+  ],
+} as const;
+
 /** Open roles on /careers and the homepage. Delete a role here to close it everywhere. */
 export const CAREER_GROUPS: CareerGroup[] = [
   {
@@ -96,7 +107,7 @@ export const CAREER_GROUPS: CareerGroup[] = [
 export const CAREER_ROLES = CAREER_GROUPS.flatMap((g) => g.roles);
 
 const template = (role: string) =>
-  [`Role: ${role}`, 'Name:', 'City:', 'Phone:', 'Portfolio or work link:', 'Looking for (full-time, freelance or internship):', '', 'About me:', ''];
+  [`Role: ${role}`, 'Name:', 'City:', 'Phone:', 'Portfolio or work link:', 'Can start from:', '', 'About me:', ''];
 
 export function applyLinks(role: string) {
   const subject = `Application: ${role}`;

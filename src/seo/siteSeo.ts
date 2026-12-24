@@ -12,7 +12,7 @@ import {
 } from '../new-site/data/enterpriseData';
 import { PORTFOLIO_CASE_STUDIES } from '../new-site/data/portfolioData';
 import { ACADEMY_TRACKS } from '../new-site/data/academyData';
-import { CAREER_GROUPS, CAREER_ROLES } from '../new-site/data/careersData';
+import { CAREER_GROUPS, CAREER_ROLES, JOB_TERMS, type CareerRole } from '../new-site/data/careersData';
 import { ABOUT_FOUNDER } from '../new-site/data/aboutData';
 
 export const SITE_URL = 'https://www.nunnarivu.ai';
@@ -41,12 +41,19 @@ export const ABOUT_META = {
 };
 
 export const CAREERS_META = {
-  title: 'Careers in AI Film-Making | Nunnarivu.ai',
+  title: 'AI Film-Making Internships in Thiruchi | Nunnarivu.ai',
   description:
-    'Join Nunnarivu.ai to make short films and ad films with AI. Roles in story, screenplay, direction, ad shoots, AI video, editing and audio.',
+    'AI film-making internships at Nunnarivu.ai, Thiruchi: story, screenplay, direction, ad shoots, AI video, editing and audio. Apply now.',
   canonical: `${SITE_URL}/careers`,
   ogImage: OG_COVER,
 };
+
+export const careerRoleMeta = (r: CareerRole) => ({
+  title: `${r.title} Internship, Thiruchi | Nunnarivu.ai`,
+  description: `${r.summary} Internship at the Nunnarivu.ai office in Thiruchi, Tamil Nadu. Urgent requirement, apply now.`,
+  canonical: `${SITE_URL}/careers/${r.id}`,
+  ogImage: OG_COVER,
+});
 
 export const ACADEMY_META = {
   title: 'AI Academy: Video, Image, Voice & Prompt Training | Nunnarivu.ai',
@@ -196,10 +203,46 @@ export const PAGES: PrerenderPage[] = [
         position: i + 1,
         name: r.title,
         description: r.summary,
-        url: `${SITE_URL}/careers#${r.id}`,
+        url: `${SITE_URL}/careers/${r.id}`,
       })),
     }),
   },
+  ...CAREER_ROLES.map((r) => ({
+    path: `/careers/${r.id}`,
+    ...careerRoleMeta(r),
+    jsonLd: graph(
+      organization,
+      website,
+      crumbs(['Careers', '/careers'], [r.title, `/careers/${r.id}`]),
+      {
+        '@type': 'JobPosting',
+        title: r.title,
+        description: `<p>${r.summary}</p><p>What you will do:</p><ul>${r.work.map((w) => `<li>${w}</li>`).join('')}</ul><p>Send us: ${r.bring}</p><p>${JOB_TERMS.facts.map(([k, v]) => `${k}: ${v}`).join('. ')}.</p>`,
+        datePosted: JOB_TERMS.datePosted,
+        employmentType: 'INTERN',
+        directApply: false,
+        identifier: { '@type': 'PropertyValue', name: 'Nunnarivu.ai', value: r.id },
+        hiringOrganization: {
+          '@type': 'Organization',
+          name: 'Nunnarivu.ai',
+          sameAs: `${SITE_URL}/`,
+          logo: LOGO,
+        },
+        jobLocation: {
+          '@type': 'Place',
+          address: {
+            '@type': 'PostalAddress',
+            streetAddress: '2nd Floor, Oorvasi Theatre Complex, Annasilai, Chinthamani',
+            addressLocality: 'Tiruchirappalli',
+            addressRegion: 'Tamil Nadu',
+            postalCode: '620002',
+            addressCountry: 'IN',
+          },
+        },
+        url: `${SITE_URL}/careers/${r.id}`,
+      }
+    ),
+  })),
   {
     path: '/academy',
     ...ACADEMY_META,
@@ -339,6 +382,8 @@ export function buildLlms(posts: BlogPost[]) {
     '',
     ...ENTERPRISE_FAQS.flatMap((f) => [`### ${f.question}`, '', f.answer, '']),
     '## Careers',
+    '',
+    `${JOB_TERMS.facts.map(([k, v]) => `${k}: ${v}`).join('. ')}.`,
     '',
     ...CAREER_GROUPS.flatMap((g) => g.roles.map((r) => `- ${r.title}: ${r.summary}`)),
     '',

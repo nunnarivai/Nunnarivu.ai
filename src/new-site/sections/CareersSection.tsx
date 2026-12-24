@@ -15,8 +15,8 @@ export const CareersSection: React.FC = () => {
         <div data-reveal>
           <h2 className={`hf-heading-lg ${styles.title}`}>MAKE FILMS WITH US</h2>
           <p className={styles.text}>
-            We are looking for storytellers and film-makers to create short films and ad films with
-            agentic AI.
+            Internships at our Thiruchi office, open now. Create short films and ad films with agentic
+            AI.
           </p>
           <Link to="/careers" className={styles.cta}>
             View careers
@@ -25,7 +25,7 @@ export const CareersSection: React.FC = () => {
         <ul className={styles.list} data-reveal>
           {CAREER_ROLES.map((role) => (
             <li key={role.id}>
-              <Link to={`/careers#${role.id}`} className={styles.role}>
+              <Link to={`/careers/${role.id}`} className={styles.role}>
                 <span>{role.title}</span>
                 <ArrowRight size={18} aria-hidden="true" />
               </Link>
