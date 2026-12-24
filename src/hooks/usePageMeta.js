@@ -68,7 +68,7 @@ export function usePageMeta({
           name: SITE_NAME,
           logo: {
             '@type': 'ImageObject',
-            url: 'https://www.nunnarivu.ai/assets/brand/nunnarivu-logo-symbol.png',
+            url: 'https://www.nunnarivu.ai/assets/brand/nunnarivu-logo-emblem-v2.png',
           },
         },
         ...article,

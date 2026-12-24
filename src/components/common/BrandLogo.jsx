@@ -1,7 +1,7 @@
 import styles from './BrandLogo.module.css'
 
-export const BRAND_LOGO_PNG = '/assets/brand/nunnarivu-logo-symbol.png'
-export const BRAND_LOGO_WEBP = '/assets/brand/nunnarivu-logo-symbol.webp'
+export const BRAND_LOGO_PNG = '/assets/brand/nunnarivu-logo-emblem-v2.png'
+export const BRAND_LOGO_WEBP = '/assets/brand/nunnarivu-logo-emblem-v2.webp'
 
 const VARIANT_CLASS = {
   header: styles.header,
@@ -12,7 +12,7 @@ const VARIANT_CLASS = {
 }
 
 /**
- * Single canonical Nunnarivu.ai brand symbol component (colourful winged bird/monogram only).
+ * Single canonical Nunnarivu.ai brand symbol component (bird-head monogram emblem only).
  * Never renders redundant wordmark or tagline text.
  */
 export function BrandLogo({
@@ -31,8 +31,8 @@ export function BrandLogo({
         src={BRAND_LOGO_PNG}
         alt={decorative ? '' : 'Nunnarivu.ai'}
         aria-hidden={decorative ? 'true' : undefined}
-        width={313}
-        height={414}
+        width={483}
+        height={543}
         loading={loading}
         decoding="async"
         className={combinedClass}
