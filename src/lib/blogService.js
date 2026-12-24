@@ -140,16 +140,16 @@ export async function getBlog(slug, { forceRefresh = false, bypassCache = false 
   return normalized
 }
 
-// A short "By Someone | 12 December 2026" line is not part of the summary
-const BYLINE_RE = /^by\s.{0,80}\d{4}$/i
+// A short "By Someone | 12 December 2026" opening is not part of the summary
+const BYLINE_RE = /^by\s.{0,60}?\d{1,2}\s+[a-z]+\s+\d{4}\s*/i
 
 /** Short plain-text summary from article HTML, for posts published without one. */
 export function plainSummary(html) {
   if (!html) return ''
   const doc = new DOMParser().parseFromString(html, 'text/html')
   const text = Array.from(doc.querySelectorAll('p'), (p) => p.textContent.trim())
-    .filter((text) => text && !BYLINE_RE.test(text))
+    .filter(Boolean)
     .join(' ')
     .replace(/\s+/g, ' ')
-  return text.length <= 158 ? text : `${text.slice(0, 157).replace(/\s+\S*$/, '')}…`
+    .replace(BYLINE_RE, '')  return text.length <= 158 ? text : `${text.slice(0, 157).replace(/\s+\S*$/, '')}…`
 }

@@ -21,17 +21,19 @@ export const decode = (s) =>
     .replace(/&#0?39;|&apos;|&rsquo;/g, "'")
     .replace(/&amp;/g, '&')
 
-// A short "By Someone | 12 December 2026" line is not part of the summary
-const BYLINE_RE = /^by\s.{0,80}\d{4}$/i
+// A short "By Someone | 12 December 2026" opening is not part of the summary
+const BYLINE_RE = /^by\s.{0,60}?\d{1,2}\s+[a-z]+\s+\d{4}\s*/i
 
 /** Short plain-text summary from the article body, for posts published without one. */
 export function summarise(html = '') {
   const text = [...html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
     .map((m) => decode(m[1].replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim())
-    .filter((text) => text && !BYLINE_RE.test(text))
+    .filter(Boolean)
     .join(' ')
     .replace(/\s+/g, ' ')
     .trim()
+    .replace(BYLINE_RE, '')
+
   return text.length <= 158 ? text : `${text.slice(0, 157).replace(/\s+\S*$/, '')}…`
 }
 
