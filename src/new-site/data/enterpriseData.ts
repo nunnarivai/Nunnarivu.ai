@@ -830,12 +830,13 @@ export const ENTERPRISE_FAQS: FaqItem[] = [
  * Exact verified social URLs reused from src/components/layout/Footer.jsx.
  */
 export const VERIFIED_SOCIAL_LINKS = [
-  ...CONTACT_EMAILS.map((address) => ({
-    id: `email-${address}`,
-    label: address as string,
-    href: `mailto:${address}`,
+  {
+    // Opens a new message with every contact address in the To field
+    id: 'email',
+    label: 'Email',
+    href: `mailto:${CONTACT_EMAILS.join(',')}`,
     external: false,
-  })),
+  },
   {
     id: 'whatsapp',
     label: 'WhatsApp',

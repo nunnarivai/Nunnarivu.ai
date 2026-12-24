@@ -286,13 +286,3 @@
     width: 118px;
   }
 }
-
-/* Email addresses are long: give them a full row and let them wrap on narrow screens */
-.emailItem {
-  grid-column: 1 / -1;
-  min-width: 0;
-}
-
-.emailItem .footerLink {
-  overflow-wrap: anywhere;
-}

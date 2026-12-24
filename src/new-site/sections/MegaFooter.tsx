@@ -285,7 +285,7 @@ export const MegaFooter: React.FC<MegaFooterProps> = ({
               <h3 className={styles.colHeading}>Connect</h3>
               <ul className={`${styles.linkList} ${isBlogVariant ? styles.linkListBlog : ''}`}>
                 {VERIFIED_SOCIAL_LINKS.map((soc) => (
-                  <li key={soc.id} className={soc.external ? undefined : styles.emailItem}>
+                  <li key={soc.id}>
                     <a
                       href={soc.href}
                       className={styles.footerLink}
