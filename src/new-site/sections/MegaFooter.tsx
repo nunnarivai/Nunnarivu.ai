@@ -191,6 +191,11 @@ export const MegaFooter: React.FC<MegaFooterProps> = ({
                       </Link>
                     </li>
                     <li>
+                      <Link to="/careers" className={styles.footerLink}>
+                        Careers
+                      </Link>
+                    </li>
+                    <li>
                       <Link
                         to="/#enterprise-contact"
                         className={styles.footerLink}

@@ -10,12 +10,14 @@ import { SecuritySection } from './sections/SecuritySection';
 import { ClientShowcaseSection } from './sections/ClientShowcaseSection';
 import { StudioShowcaseSection } from './sections/StudioShowcaseSection';
 import { AcademySection } from './sections/AcademySection';
+import { CareersSection } from './sections/CareersSection';
 import { ContactSalesSection } from './sections/ContactSalesSection';
 import { FaqSection } from './sections/FaqSection';
 import { MegaFooter } from './sections/MegaFooter';
 import { CaseStudyPage } from './pages/CaseStudyPage';
 import { AcademyPage } from './pages/AcademyPage';
 import { AboutPage } from './pages/AboutPage';
+import { CareersPage } from './pages/CareersPage';
 import type { ShowcaseCategoryId, ContactServiceOption } from './data/enterpriseData';
 
 interface EnterpriseLandingPageProps {
@@ -66,6 +68,9 @@ const EnterpriseLandingPage: React.FC<EnterpriseLandingPageProps> = ({
 
         {/* PHASE 7 — NUNNARIVU.AI ACADEMY BANNER */}
         <AcademySection />
+
+        {/* CAREERS */}
+        <CareersSection />
 
         {/* PHASE 2 & 8 — SINGLE RETAINED REAL CONTACT SALES FORM */}
         <ContactSalesSection
@@ -178,6 +183,7 @@ export const NewSiteApp: React.FC = () => {
           path="academy"
           element={<AcademyPage onSelectService={setPreselectedService} />}
         />
+        <Route path="careers" element={<CareersPage />} />
         <Route path="about" element={<AboutPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

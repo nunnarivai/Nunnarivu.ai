@@ -12,6 +12,7 @@ import {
 } from '../new-site/data/enterpriseData';
 import { PORTFOLIO_CASE_STUDIES } from '../new-site/data/portfolioData';
 import { ACADEMY_TRACKS } from '../new-site/data/academyData';
+import { CAREER_GROUPS, CAREER_ROLES } from '../new-site/data/careersData';
 import { ABOUT_FOUNDER } from '../new-site/data/aboutData';
 
 export const SITE_URL = 'https://www.nunnarivu.ai';
@@ -36,6 +37,14 @@ export const ABOUT_META = {
   description:
     'Nunnarivu.ai is an AI company in Thiruchi, India and Manchester, UK. Meet the company, its three divisions, how it works and what the Tamil name means.',
   canonical: `${SITE_URL}/about`,
+  ogImage: OG_COVER,
+};
+
+export const CAREERS_META = {
+  title: 'Careers in AI Film-Making | Nunnarivu.ai',
+  description:
+    'Join Nunnarivu.ai to make short films and ad films with AI. Roles in story, screenplay, direction, ad shoots, AI video, editing and audio.',
+  canonical: `${SITE_URL}/careers`,
   ogImage: OG_COVER,
 };
 
@@ -177,6 +186,21 @@ export const PAGES: PrerenderPage[] = [
     }),
   },
   {
+    path: '/careers',
+    ...CAREERS_META,
+    jsonLd: graph(organization, website, crumbs(['Careers', '/careers']), {
+      '@type': 'ItemList',
+      name: 'Roles at Nunnarivu.ai',
+      itemListElement: CAREER_ROLES.map((r, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: r.title,
+        description: r.summary,
+        url: `${SITE_URL}/careers#${r.id}`,
+      })),
+    }),
+  },
+  {
     path: '/academy',
     ...ACADEMY_META,
     jsonLd: graph(organization, website, crumbs(['Academy', '/academy']), {
@@ -285,6 +309,7 @@ export function buildLlms(posts: BlogPost[]) {
     '',
     link('Home', '/', 'Services, workflow, security practices, FAQ and enquiry form'),
     link('About', '/about', ABOUT_META.description),
+    link('Careers', '/careers', CAREERS_META.description),
     link('Academy', '/academy', ACADEMY_META.description),
     link('Blog', '/blogs', BLOG_META.description),
     `- [RSS feed](${SITE_URL}/rss.xml): Latest blog posts`,
@@ -313,6 +338,10 @@ export function buildLlms(posts: BlogPost[]) {
     '## Frequently asked questions',
     '',
     ...ENTERPRISE_FAQS.flatMap((f) => [`### ${f.question}`, '', f.answer, '']),
+    '## Careers',
+    '',
+    ...CAREER_GROUPS.flatMap((g) => g.roles.map((r) => `- ${r.title}: ${r.summary}`)),
+    '',
     '## Academy tracks',
     '',
     ...ACADEMY_TRACKS.flatMap((t) => [`### ${t.title}`, '', t.summary, '', ...t.topics.map((x) => `- ${x}`), '']),

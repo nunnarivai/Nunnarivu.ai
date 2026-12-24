@@ -1,0 +1,239 @@
+.page {
+  min-height: 100vh;
+  background: var(--light-bg-primary);
+  color: var(--light-text-primary);
+}
+
+.hero {
+  padding-block: clamp(32px, 4vw, 56px) clamp(48px, 6vw, 88px);
+  background:
+    radial-gradient(circle at 16% 90%, rgba(98, 80, 216, 0.3), transparent 50%),
+    var(--violet-gradient);
+  color: #ffffff;
+}
+
+.heroGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 36px;
+  align-items: center;
+}
+
+.heroCopy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.heroImg {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+}
+
+.backLink {
+  min-height: 40px;
+  padding: 0 15px;
+  margin-bottom: clamp(28px, 4vw, 60px);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(184, 167, 255, 0.24);
+  border-radius: var(--radius-pill);
+  background: rgba(184, 167, 255, 0.1);
+  color: #e4dcf7;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.backLink:hover {
+  border-color: rgba(184, 167, 255, 0.5);
+  color: #ffffff;
+}
+
+.heroTitle {
+  max-width: 14ch;
+  font-family: var(--font-display);
+  font-size: clamp(2.3rem, 4.8vw, 5rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.heroLead {
+  max-width: 58ch;
+  margin-block: 22px 30px;
+  font-size: clamp(1.02rem, 1.2vw, 1.25rem);
+  line-height: 1.65;
+  color: var(--violet-text-secondary);
+}
+
+.primaryBtn.primaryBtn,
+.lineBtn.lineBtn {
+  min-height: 46px;
+  padding: 0 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-control);
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.18s ease;
+}
+
+.primaryBtn.primaryBtn {
+  background: var(--btn-violet);
+  color: #ffffff;
+}
+
+.primaryBtn.primaryBtn:hover {
+  background: var(--btn-violet-hover);
+}
+
+.lineBtn.lineBtn {
+  border: 1px solid currentColor;
+  color: inherit;
+}
+
+.lineBtn.lineBtn:hover {
+  background: rgba(98, 80, 216, 0.12);
+}
+
+.roles {
+  padding-block: clamp(20px, 3vw, 48px) clamp(48px, 6vw, 96px);
+  scroll-margin-top: 0;
+}
+
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding-top: clamp(36px, 4vw, 64px);
+}
+
+.groupTitle {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.2vw, 2.3rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.role {
+  padding-block: clamp(24px, 2.4vw, 38px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px clamp(28px, 4vw, 72px);
+  border-top: 1px solid rgba(98, 80, 216, 0.24);
+  font-size: clamp(1rem, 1vw, 1.12rem);
+  line-height: 1.6;
+  color: var(--light-text-secondary);
+  scroll-margin-top: 24px;
+}
+
+.role:target {
+  border-top: 3px solid var(--light-accent);
+}
+
+.roleTitle {
+  margin-bottom: 8px;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 1.7vw, 1.8rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--light-text-primary);
+}
+
+.apply {
+  margin-top: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.roleIntro .lineBtn {
+  color: var(--light-accent);
+}
+
+.detailTitle {
+  margin-bottom: 6px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--light-text-primary);
+}
+
+.workList {
+  margin-bottom: 18px;
+  padding-left: 1.15em;
+  list-style: disc;
+}
+
+.workList li::marker {
+  color: var(--light-accent);
+}
+
+.dark {
+  padding-block: clamp(48px, 5vw, 80px);
+  background: var(--violet-gradient);
+  color: #ffffff;
+}
+
+.open {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 48px;
+}
+
+.open .apply {
+  margin-top: 0;
+}
+
+.openTitle {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.3vw, 2.3rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.openText {
+  max-width: 58ch;
+  margin-top: 10px;
+  line-height: 1.6;
+  color: var(--violet-text-secondary);
+}
+
+@media (min-width: 720px) {
+  .role {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 960px) {
+  .heroGrid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: clamp(40px, 4vw, 80px);
+  }
+}
+
+@media (min-width: 1180px) {
+  .group {
+    grid-template-columns: minmax(0, 0.32fr) minmax(0, 1fr);
+    gap: clamp(32px, 4vw, 80px);
+  }
+
+  .groupTitle {
+    position: sticky;
+    top: 32px;
+    align-self: start;
+    padding-top: clamp(20px, 2.2vw, 34px);
+  }
+}
