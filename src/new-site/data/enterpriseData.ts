@@ -752,6 +752,20 @@ export interface FaqItem {
 
 export const ENTERPRISE_FAQS: FaqItem[] = [
   {
+    id: 'about-nunnarivu',
+    topic: 'Overview',
+    question: 'What is Nunnarivu.ai?',
+    answer:
+      'Nunnarivu.ai is an AI company that produces AI video, images, voice and films, builds enterprise AI automation and custom software, and trains teams through Nunnarivu.ai Academy. It is part of Bodhi Multiverse.',
+  },
+  {
+    id: 'locations',
+    topic: 'Overview',
+    question: 'Where is Nunnarivu.ai located?',
+    answer:
+      'Nunnarivu.ai has two offices: one in Thiruchi, Tamil Nadu, India (2nd Floor, Oorvasi Theatre Complex, Annasilai, Chinthamani) and one in Manchester, United Kingdom (Withington Works, Burton Road, Withington, M20 3EB).',
+  },
+  {
     id: 'what-is-nunnarivu',
     topic: 'Overview',
     question: 'What does Nunnarivu.ai Enterprise offer?',

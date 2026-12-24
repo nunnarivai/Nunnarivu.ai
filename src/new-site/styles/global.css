@@ -114,7 +114,7 @@ body.new-site-active {
   max-width: 100%;
 }
 
-/* Container matching observed 1312px geometry */
+/* Full-width container: small side gutters, capped only on ultra-wide screens */
 :where(.new-site-root) .hf-container {
   width: 100%;
   max-width: calc(var(--container-max) + var(--container-pad) * 2);

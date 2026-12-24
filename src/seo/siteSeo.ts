@@ -1,0 +1,312 @@
+/**
+ * Single source for page metadata, JSON-LD and llms.txt.
+ * Everything here is derived from content already published on the site;
+ * do not add claims (ratings, awards, client counts) that the pages do not show.
+ */
+import {
+  CONTACT_SERVICE_OPTIONS,
+  ENTERPRISE_FAQS,
+  VERIFIED_SOCIAL_LINKS,
+  BODHI_MULTIVERSE_URL,
+} from '../new-site/data/enterpriseData';
+import { PORTFOLIO_CASE_STUDIES } from '../new-site/data/portfolioData';
+import { ACADEMY_TRACKS } from '../new-site/data/academyData';
+
+export const SITE_URL = 'https://www.nunnarivu.ai';
+const ORG_ID = `${SITE_URL}/#organization`;
+const SITE_ID = `${SITE_URL}/#website`;
+const OG_COVER = `${SITE_URL}/assets/images/og-cover.jpg`;
+const LOGO = `${SITE_URL}/assets/brand/nunnarivu-logo-emblem-v2.png`;
+
+const ORG_SUMMARY =
+  'Nunnarivu.ai is an AI company with offices in Thiruchi, India and Manchester, UK. It produces AI video, imagery, voice and films, builds enterprise AI automation and custom software, and trains teams through Nunnarivu.ai Academy.';
+
+export const HOME_META = {
+  title: 'AI Video, Film & Enterprise AI Automation | Nunnarivu.ai',
+  description:
+    'Nunnarivu.ai produces AI video, images, voice and films, and builds enterprise AI automation for brands. Offices in Thiruchi, India and Manchester, UK.',
+  canonical: `${SITE_URL}/`,
+  ogImage: OG_COVER,
+};
+
+export const ACADEMY_META = {
+  title: 'AI Academy: Video, Image, Voice & Prompt Training | Nunnarivu.ai',
+  description:
+    'Practical AI training from Nunnarivu.ai Academy: AI video and film direction, generative images, voice, prompt engineering and enterprise mentorship.',
+  canonical: `${SITE_URL}/academy`,
+  ogImage: `${SITE_URL}/assets/new-site/enterprise/academy/academy-banner.webp`,
+};
+
+export const BLOG_META = {
+  title: 'Nunnarivu Journal — Ideas. Innovation. Intelligence. · Nunnarivu.ai',
+  description:
+    'Explore perspectives on artificial intelligence, creative technology, digital innovation, and the ideas shaping tomorrow.',
+  canonical: `${SITE_URL}/blogs`,
+  ogImage: OG_COVER,
+};
+
+const services = CONTACT_SERVICE_OPTIONS.filter((s) => s !== 'Other');
+const social = Object.fromEntries(VERIFIED_SOCIAL_LINKS.map((s) => [s.id, s.href]));
+const email = social.email.replace('mailto:', '');
+const phone = `+${social.whatsapp.replace(/\D/g, '')}`;
+
+const organization = {
+  '@type': 'Organization',
+  '@id': ORG_ID,
+  name: 'Nunnarivu.ai',
+  alternateName: ['Nunnarivu', 'Nunnarivu AI'],
+  url: `${SITE_URL}/`,
+  logo: { '@type': 'ImageObject', url: LOGO, width: 483, height: 543 },
+  image: OG_COVER,
+  slogan: 'Orchestrating Artificial into Ficial Art',
+  description: ORG_SUMMARY,
+  email,
+  contactPoint: {
+    '@type': 'ContactPoint',
+    contactType: 'sales',
+    email,
+    telephone: phone,
+    url: `${SITE_URL}/#enterprise-contact`,
+  },
+  address: [
+    {
+      '@type': 'PostalAddress',
+      streetAddress: '2nd Floor, Oorvasi Theatre Complex, Annasilai, Chinthamani',
+      addressLocality: 'Thiruchi',
+      addressRegion: 'Tamil Nadu',
+      addressCountry: 'IN',
+    },
+    {
+      '@type': 'PostalAddress',
+      streetAddress: 'Withington Works, Burton Road, Withington',
+      addressLocality: 'Manchester',
+      postalCode: 'M20 3EB',
+      addressCountry: 'GB',
+    },
+  ],
+  parentOrganization: { '@type': 'Organization', name: 'Bodhi Multiverse', url: BODHI_MULTIVERSE_URL },
+  sameAs: VERIFIED_SOCIAL_LINKS.filter((s) => !['email', 'whatsapp'].includes(s.id)).map(
+    (s) => s.href.split('?')[0]
+  ),
+  knowsAbout: [
+    'AI video generation',
+    'Generative cinema',
+    'AI voice generation',
+    'Enterprise AI automation',
+    'Prompt engineering',
+  ],
+  hasOfferCatalog: {
+    '@type': 'OfferCatalog',
+    name: 'Nunnarivu.ai services',
+    itemListElement: services.map((name) => ({
+      '@type': 'Offer',
+      itemOffered: { '@type': 'Service', name, provider: { '@id': ORG_ID } },
+    })),
+  },
+};
+
+const website = {
+  '@type': 'WebSite',
+  '@id': SITE_ID,
+  url: `${SITE_URL}/`,
+  name: 'Nunnarivu.ai',
+  inLanguage: 'en',
+  publisher: { '@id': ORG_ID },
+};
+
+const crumbs = (...items: [string, string][]) => ({
+  '@type': 'BreadcrumbList',
+  itemListElement: [['Home', '/'] as [string, string], ...items].map(([name, path], i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name,
+    item: `${SITE_URL}${path}`,
+  })),
+});
+
+const graph = (...nodes: object[]) => ({ '@context': 'https://schema.org', '@graph': nodes });
+
+export interface PrerenderPage {
+  path: string;
+  title: string;
+  description: string;
+  canonical: string;
+  ogImage: string;
+  jsonLd: object;
+}
+
+/** Pages rendered to static HTML at build time from the React app itself. */
+export const PAGES: PrerenderPage[] = [
+  {
+    path: '/',
+    ...HOME_META,
+    jsonLd: graph(organization, website, {
+      '@type': 'FAQPage',
+      '@id': `${SITE_URL}/#faq`,
+      isPartOf: { '@id': SITE_ID },
+      mainEntity: ENTERPRISE_FAQS.map((f) => ({
+        '@type': 'Question',
+        name: f.question,
+        acceptedAnswer: { '@type': 'Answer', text: f.answer },
+      })),
+    }),
+  },
+  {
+    path: '/academy',
+    ...ACADEMY_META,
+    jsonLd: graph(organization, website, crumbs(['Academy', '/academy']), {
+      '@type': 'ItemList',
+      name: 'Nunnarivu.ai Academy tracks',
+      itemListElement: ACADEMY_TRACKS.map((t, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        item: {
+          '@type': 'Course',
+          name: t.title,
+          description: t.summary,
+          url: `${SITE_URL}/academy#${t.id}`,
+          teaches: t.topics,
+          provider: { '@id': ORG_ID },
+        },
+      })),
+    }),
+  },
+  ...PORTFOLIO_CASE_STUDIES.map((c) => {
+    const path = `/case-studies/${c.slug}`;
+    return {
+      path,
+      title: c.seoTitle,
+      description: c.seoDescription,
+      canonical: `${SITE_URL}${path}`,
+      ogImage: `${SITE_URL}${c.heroImage}`,
+      jsonLd: graph(organization, website, crumbs([c.title, path]), {
+        '@type': 'CreativeWork',
+        name: c.title,
+        headline: c.title,
+        description: c.overview,
+        abstract: c.summary,
+        genre: c.category,
+        copyrightYear: c.year,
+        image: `${SITE_URL}${c.heroImage}`,
+        url: `${SITE_URL}${path}`,
+        creator: { '@id': ORG_ID },
+        mainEntityOfPage: `${SITE_URL}${path}`,
+      }),
+    };
+  }),
+];
+
+export interface BlogPost {
+  slug: string;
+  title: string;
+  excerpt?: string;
+  coverImage?: string | null;
+  publishedAt?: string | null;
+  updatedAt?: string | null;
+  authorName?: string;
+}
+
+export function blogListJsonLd(posts: BlogPost[]) {
+  return graph(organization, website, crumbs(['Blogs', '/blogs']), {
+    '@type': 'Blog',
+    name: 'Nunnarivu Journal',
+    url: `${SITE_URL}/blogs`,
+    publisher: { '@id': ORG_ID },
+    blogPost: posts.map((p) => ({
+      '@type': 'BlogPosting',
+      headline: p.title,
+      url: `${SITE_URL}/blogs/${p.slug}`,
+      datePublished: p.publishedAt || undefined,
+    })),
+  });
+}
+
+export function blogPostJsonLd(p: BlogPost) {
+  const url = `${SITE_URL}/blogs/${p.slug}`;
+  return graph(organization, website, crumbs(['Blogs', '/blogs'], [p.title, `/blogs/${p.slug}`]), {
+    '@type': 'BlogPosting',
+    headline: p.title,
+    description: p.excerpt || undefined,
+    image: p.coverImage || OG_COVER,
+    url,
+    mainEntityOfPage: url,
+    datePublished: p.publishedAt || undefined,
+    dateModified: p.updatedAt || p.publishedAt || undefined,
+    author: p.authorName ? { '@type': 'Person', name: p.authorName } : { '@id': ORG_ID },
+    publisher: { '@id': ORG_ID },
+  });
+}
+
+export function buildLlms(posts: BlogPost[]) {
+  const link = (t: string, p: string, d?: string) => `- [${t}](${SITE_URL}${p})${d ? `: ${d}` : ''}`;
+  const head = ['# Nunnarivu.ai', '', `> ${ORG_SUMMARY}`, ''];
+  const contact = [
+    '## Contact',
+    '',
+    `- Enquiry form: ${SITE_URL}/#enterprise-contact (required: first name, last name, company name, business email, interested service, message)`,
+    `- Email: ${email}`,
+    `- WhatsApp: ${social.whatsapp}`,
+    '- India office: 2nd Floor, Oorvasi Theatre Complex, Annasilai, Chinthamani, Thiruchi, Tamil Nadu',
+    '- UK office: Withington Works, Burton Road, Withington, Manchester M20 3EB',
+    '',
+  ];
+  const blog = posts.length
+    ? ['## Blog', '', ...posts.map((p) => link(p.title, `/blogs/${p.slug}`, p.excerpt)), '']
+    : ['## Blog', '', link('Nunnarivu Journal', '/blogs', BLOG_META.description), ''];
+
+  const short = [
+    ...head,
+    '## Main pages',
+    '',
+    link('Home', '/', 'Services, workflow, security practices, FAQ and enquiry form'),
+    link('Academy', '/academy', ACADEMY_META.description),
+    link('Blog', '/blogs', BLOG_META.description),
+    link('Full text for AI assistants', '/llms-full.txt', 'FAQ, academy tracks and case studies in one file'),
+    '',
+    '## Services',
+    '',
+    ...services.map((s) => `- ${s}`),
+    '',
+    '## Case studies',
+    '',
+    ...PORTFOLIO_CASE_STUDIES.map((c) => link(c.title, `/case-studies/${c.slug}`, c.summary)),
+    '',
+    ...blog,
+    ...contact,
+  ].join('\n');
+
+  const full = [
+    ...head,
+    '## Services',
+    '',
+    ...services.map((s) => `- ${s}`),
+    '',
+    '## Frequently asked questions',
+    '',
+    ...ENTERPRISE_FAQS.flatMap((f) => [`### ${f.question}`, '', f.answer, '']),
+    '## Academy tracks',
+    '',
+    ...ACADEMY_TRACKS.flatMap((t) => [`### ${t.title}`, '', t.summary, '', ...t.topics.map((x) => `- ${x}`), '']),
+    '## Case studies',
+    '',
+    ...PORTFOLIO_CASE_STUDIES.flatMap((c) => [
+      `### ${c.title}`,
+      '',
+      `${SITE_URL}/case-studies/${c.slug}`,
+      '',
+      c.overview,
+      '',
+      `Challenge: ${c.problem}`,
+      '',
+      `Approach: ${c.creativeStrategy}`,
+      '',
+      'Deliverables:',
+      ...c.deliverables.map((x) => `- ${x}`),
+      '',
+    ]),
+    ...blog,
+    ...contact,
+  ].join('\n');
+
+  return { short, full };
+}

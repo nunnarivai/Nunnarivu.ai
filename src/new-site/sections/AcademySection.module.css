@@ -11,9 +11,9 @@
 
 .outerContainer {
   width: 100%;
-  max-width: 1420px;
+  max-width: calc(var(--container-max) + var(--container-pad) * 2);
   margin-inline: auto;
-  padding-inline: clamp(16px, 2.8vw, 40px);
+  padding-inline: var(--container-pad);
 }
 
 /* LAYER 02 — Light-Violet Rounded Panel Transitioning Seamlessly Into Cosmic Universe */
@@ -1325,5 +1325,25 @@
   .glimpseImg,
   .glimpseTile {
     transition: none !important;
+  }
+}
+
+/* Wide screens: let the banner content grow with the full-width panel */
+@media (min-width: 1500px) {
+  .description,
+  .promptEditorial {
+    max-width: 480px;
+  }
+
+  .description {
+    font-size: 16px;
+  }
+
+  .glimpsesZigzag {
+    max-width: 560px;
+  }
+
+  .glimpseSlot {
+    max-width: 280px;
   }
 }

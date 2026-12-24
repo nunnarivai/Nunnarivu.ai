@@ -2,6 +2,7 @@ import React, { useState, useCallback, useLayoutEffect, useEffect } from 'react'
 import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import './styles/global.css';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { HOME_META } from '../seo/siteSeo';
 import { HeroSection } from './sections/HeroSection';
 import { MetricsSection } from './sections/MetricsSection';
 import { CreativeShowcaseSection } from './sections/CreativeShowcaseSection';
@@ -27,13 +28,7 @@ const EnterpriseLandingPage: React.FC<EnterpriseLandingPageProps> = ({
 }) => {
   const [activeCategory, setActiveCategory] = useState<ShowcaseCategoryId>('video-generation');
 
-  usePageMeta({
-    title: 'Nunnarivu.ai — Enterprise AI Creative Production',
-    description:
-      'Every leading AI model in one secure workspace, delivering campaign-ready video, imagery, voice, cinema, and enterprise AI automation.',
-    canonical: 'https://www.nunnarivu.ai/',
-    ogImage: 'https://www.nunnarivu.ai/assets/images/og-cover.jpg',
-  });
+  usePageMeta(HOME_META);
 
   const handleRequestService = useCallback(
     (service: ContactServiceOption) => {
@@ -108,7 +103,6 @@ export const NewSiteApp: React.FC = () => {
 
     html.classList.add('new-site-active');
     body.classList.add('new-site-active');
-    document.title = 'Nunnarivu.ai — Enterprise AI Creative Production';
     if (themeMeta) {
       themeMeta.setAttribute('content', '#171122');
     }

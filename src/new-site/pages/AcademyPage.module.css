@@ -465,3 +465,8 @@ video.trackMedia:-webkit-full-screen {
     right: 8px;
   }
 }
+
+/* Bordered panels keep the page gutter instead of touching the screen edge */
+.ctaBox.ctaBox {
+  width: calc(100% - var(--container-pad) * 2);
+}

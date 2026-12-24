@@ -91,8 +91,8 @@
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Layout Geometry */
-  --container-max: 1312px;
-  --container-pad: 24px;
+  --container-max: 1840px;
+  --container-pad: clamp(20px, 2vw, 40px);
   --header-height: 56px;
 
   /* Radii */

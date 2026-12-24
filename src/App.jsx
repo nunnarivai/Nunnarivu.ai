@@ -14,8 +14,9 @@ import HomePage from './pages/HomePage'
 import BlogListPage from './pages/BlogListPage'
 import BlogArticlePage from './pages/BlogArticlePage'
 import BlogLayout from './components/blog/BlogLayout'
+import { loadNewSite, getLoadedNewSite } from './new-site/loader'
 
-const NewSiteApp = lazy(() => import('./new-site/NewSiteApp'))
+const LazyNewSiteApp = lazy(loadNewSite)
 
 // Scroll to top / hash target on route changes within legacy & blog shells
 function ScrollHandler() {
@@ -134,6 +135,7 @@ function BlogAliasRedirect() {
 }
 
 function AppRouter() {
+  const [NewSiteApp] = useState(() => getLoadedNewSite() ?? LazyNewSiteApp)
   const location = useLocation()
   const path = location.pathname
 

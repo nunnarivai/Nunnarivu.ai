@@ -151,7 +151,7 @@ export const SecuritySection: React.FC<SecuritySectionProps> = ({ onRequestServi
 
             <div className={styles.supportPhotoBox}>
               <img
-                src="/assets/new-site/enterprise/security/expert-support-team-v2.webp"
+                src="/assets/new-site/enterprise/security/expert-support-team-v3.webp"
                 alt="Representative studio visual of AI engineers and creative specialists collaborating in a Nunnarivu.ai-branded enterprise workspace"
                 className={`${styles.cardImage} ${styles.supportTeamImg}`}
                 loading="lazy"

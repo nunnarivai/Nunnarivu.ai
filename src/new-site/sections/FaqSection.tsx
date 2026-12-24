@@ -9,7 +9,7 @@ export const FaqSection: React.FC = () => {
   useScrollReveal(sectionRef);
 
   const [openIds, setOpenIds] = useState<Record<string, boolean>>({
-    'what-is-nunnarivu': true,
+    'about-nunnarivu': true,
   });
 
   const toggleFaq = (id: string) => {

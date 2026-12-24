@@ -78,7 +78,7 @@
 
 .cinemaLayout {
   display: grid;
-  grid-template-columns: 196px minmax(0, 1fr) 196px;
+  grid-template-columns: clamp(180px, 13vw, 250px) minmax(0, 1fr) clamp(180px, 13vw, 250px);
   gap: 20px;
   align-items: center;
 }

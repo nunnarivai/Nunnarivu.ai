@@ -1,8 +1,8 @@
 {
   "rewrites": [
     {
-      "source": "/((?!api|assets|_vercel|favicon|apple-touch-icon|android-chrome|site\\.webmanifest|robots\\.txt|sitemap\\.xml).*)",
-      "destination": "/index.html"
+      "source": "/((?!api|assets|_vercel|favicon|apple-touch-icon|android-chrome|site\\.webmanifest|robots\\.txt|sitemap\\.xml|llms\\.txt|llms-full\\.txt).*)",
+      "destination": "/app-shell.html"
     }
   ],
   "headers": [

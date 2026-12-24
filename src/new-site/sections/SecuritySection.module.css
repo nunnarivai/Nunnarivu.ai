@@ -74,7 +74,7 @@
   position: relative;
   border-radius: 16px;
   overflow: hidden;
-  height: 248px;
+  height: clamp(248px, 17vw, 330px);
   background: #141022;
   border: 1px solid var(--light-border);
   margin-top: auto;

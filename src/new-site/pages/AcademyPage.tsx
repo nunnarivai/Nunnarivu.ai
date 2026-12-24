@@ -14,6 +14,7 @@ import {
 import type { ContactServiceOption } from '../data/enterpriseData';
 import { ACADEMY_TRACKS } from '../data/academyData';
 import { usePageMeta } from '../../hooks/usePageMeta';
+import { ACADEMY_META } from '../../seo/siteSeo';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import {
   attemptSmartVideoPlay,
@@ -59,13 +60,7 @@ export const AcademyPage: React.FC<AcademyPageProps> = ({ onSelectService }) => 
   const programmaticPauseRef = useRef<Record<string, boolean>>({});
   const scrollBeforeFsRef = useRef<number | null>(null);
 
-  usePageMeta({
-    title: 'Nunnarivu.ai Academy — Practical AI Learning & Creative Workflows',
-    description:
-      'Explore practical AI learning, creative workflows, and real-world enterprise projects with Nunnarivu.ai Academy.',
-    ogImage: 'https://www.nunnarivu.ai/assets/new-site/enterprise/academy/academy-banner.webp',
-    canonical: 'https://www.nunnarivu.ai/academy',
-  });
+  usePageMeta(ACADEMY_META);
 
   // Preserve deep-link & homepage glimpse card navigation (works on click, refresh, and direct URL)
   useEffect(() => {

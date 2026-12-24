@@ -6,6 +6,7 @@ import { join, extname } from 'path'
 import { fileURLToPath } from 'url'
 import { dirname } from 'path'
 import contactHandler from './api/contact.js'
+import { prerender } from './scripts/prerender.mjs'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -90,6 +91,26 @@ function serveLocalAssets() {
   }
 }
 
+// Writes static HTML, sitemap.xml, robots.txt and llms.txt into dist/ after the build.
+function prerenderPages() {
+  let config
+  return {
+    name: 'prerender-pages',
+    apply: 'build',
+    enforce: 'post',
+    configResolved(resolved) {
+      config = resolved
+    },
+    async closeBundle() {
+      await prerender({
+        root: config.root,
+        outDir: config.build.outDir,
+        env: loadEnv(config.mode, config.root, 'VITE_'),
+      })
+    },
+  }
+}
+
 export default defineConfig({
   // Serve favicon files at / in development, and copy them into dist/
   // during production builds. This folder contains no index.html, so it
@@ -116,5 +137,6 @@ export default defineConfig({
     viteStaticCopy({
       targets: [{ src: 'assets', dest: '' }],
     }),
+    prerenderPages(),
   ],
 })
