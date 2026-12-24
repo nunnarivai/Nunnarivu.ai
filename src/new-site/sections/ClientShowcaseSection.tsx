@@ -1,619 +1,530 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, ArrowUpRight, Play } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { PORTFOLIO_CASE_STUDIES } from '../data/portfolioData';
 import { useScrollReveal } from '../hooks/useScrollReveal';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import styles from './ClientShowcaseSection.module.css';
 
+const FILMS = PORTFOLIO_CASE_STUDIES;
+const COUNT = FILMS.length;
+const STEP = 360 / COUNT;
+const AUTO_MS = 5200;
+
+const wrap = (n: number) => ((n % COUNT) + COUNT) % COUNT;
+/** Shortest signed distance, in cards, from position `pos` to card `i`. */
+const offsetTo = (i: number, pos: number) => {
+  const d = wrap(i - pos);
+  return d > COUNT / 2 ? d - COUNT : d;
+};
+
 function isSaveDataEnabled(): boolean {
   if (typeof navigator === 'undefined') return false;
-  const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  return Boolean(conn?.saveData);
+  return Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
 }
 
-const SEQUENCES = [0, 1] as const;
+/**
+ * Glow behind the ring: the front film's colours, averaged down to a few pixels and
+ * cross-faded. Scaling that up looks like a heavy blur without the cost of one.
+ */
+function createGlow(canvas: HTMLCanvasElement | null) {
+  const out = canvas?.getContext('2d');
+  const mixCanvas = document.createElement('canvas');
+  mixCanvas.width = 12;
+  mixCanvas.height = 7;
+  const mix = mixCanvas.getContext('2d');
+  if (!canvas || !out || !mix) return () => undefined;
 
+  const { width: w, height: h } = canvas;
+  const small = new Map<HTMLImageElement, HTMLCanvasElement>();
+  const fade = out.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+  fade.addColorStop(0, 'rgba(0,0,0,1)');
+  fade.addColorStop(0.45, 'rgba(0,0,0,0.62)');
+  fade.addColorStop(1, 'rgba(0,0,0,0)');
+  let current: HTMLImageElement | null = null;
+  let left = 0;
+
+  return (img: HTMLImageElement | null | undefined, amount: number) => {
+    if (!img || !img.complete || !img.naturalWidth) return;
+    if (img !== current) {
+      current = img;
+      left = 1;
+    }
+    if (left < 0.01) return;
+    left *= 1 - amount;
+    let tiny = small.get(img);
+    if (!tiny) {
+      tiny = document.createElement('canvas');
+      tiny.width = 12;
+      tiny.height = 7;
+      const ctx = tiny.getContext('2d');
+      if (ctx) {
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, 12, 7);
+      }
+      small.set(img, tiny);
+    }
+    mix.globalAlpha = amount;
+    mix.drawImage(tiny, 0, 0);
+    out.globalCompositeOperation = 'copy';
+    out.imageSmoothingQuality = 'high';
+    out.drawImage(mixCanvas, 0, 0, w, h);
+    out.globalCompositeOperation = 'destination-in';
+    out.save();
+    out.scale(1, h / w);
+    out.fillStyle = fade;
+    out.fillRect(0, 0, w, w);
+    out.restore();
+  };
+}
+
+/**
+ * Portfolio as a 3D ring of cinema screens.
+ * Position is measured in cards (1 = one screen). Each frame only turns
+ * and dims the screens; React re-renders only when the front film changes.
+ */
 export const ClientShowcaseSection: React.FC = () => {
   const sectionRef = useRef<HTMLElement | null>(null);
-  const viewportRef = useRef<HTMLDivElement | null>(null);
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const seq0Ref = useRef<HTMLDivElement | null>(null);
-  const cardRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
-  const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const cameraRef = useRef<HTMLDivElement | null>(null);
+  const glowRef = useRef<HTMLCanvasElement | null>(null);
+  const cardRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
 
   useScrollReveal(sectionRef);
   const reducedMotion = useReducedMotion();
 
-  const [sectionInView, setSectionInView] = useState(false);
-  const [tabVisible, setTabVisible] = useState(
-    () => (typeof document !== 'undefined' ? document.visibilityState === 'visible' : true)
-  );
-  const [isPausedUi, setIsPausedUi] = useState(false);
-  const [loadedKeys, setLoadedKeys] = useState<Record<string, boolean>>(() => {
-    const init: Record<string, boolean> = {};
-    PORTFOLIO_CASE_STUDIES.slice(0, 6).forEach((s) => {
-      init[`0:${s.slug}`] = true;
-    });
-    return init;
-  });
-  const [readyKeys, setReadyKeys] = useState<Record<string, boolean>>({});
-  const [blockedKeys, setBlockedKeys] = useState<Record<string, boolean>>({});
-  const [playingKeys, setPlayingKeys] = useState<Record<string, boolean>>({});
-  const [saveData] = useState<boolean>(() => isSaveDataEnabled());
-  const eligibleKeysRef = useRef<Set<string>>(new Set());
+  const [active, setActive] = useState(0);
+  const [inView, setInView] = useState(false);
+  const [autoOn, setAutoOn] = useState(true);
+  const [playing, setPlaying] = useState(-1);
+  const [previews, setPreviews] = useState(false);
 
-  // Continuous seamless marquee animation refs (no React re-renders per frame!)
-  const offsetRef = useRef(0);
-  const seqWidthRef = useRef(0);
-  const hoverPausedRef = useRef(false);
-  const pointerDownRef = useRef(false);
-  const didDragRef = useRef(false);
-  const dragStartXRef = useRef(0);
-  const dragStartYRef = useRef(0);
-  const dragStartOffsetRef = useRef(0);
-  const arrowCooldownUntilRef = useRef(0);
-  const tweenRef = useRef<{
-    active: boolean;
-    startTime: number;
-    duration: number;
-    startOffset: number;
-    delta: number;
-  }>({ active: false, startTime: 0, duration: 420, startOffset: 0, delta: 0 });
-  const lastVideoSyncRef = useRef(0);
+  // Mutable motion state (never triggers a render)
+  const m = useRef({
+    pos: 0,
+    target: 0,
+    velocity: 0,
+    dragging: false,
+    didDrag: false,
+    startX: 0,
+    startY: 0,
+    startPos: 0,
+    lastX: 0,
+    lastT: 0,
+    hover: false,
+    focus: false,
+    lastInput: 0,
+    tiltX: 0,
+    tiltY: 0,
+    aimX: 0,
+    aimY: 0,
+    scroll: 0,
+    active: 0,
+  }).current;
 
-  const previewsEnabled = !reducedMotion && !saveData;
-
-  const normalizeOffset = useCallback((val: number) => {
-    const w = seqWidthRef.current;
-    if (w <= 0) return 0;
-    return ((val % w) + w) % w;
-  }, []);
-
-  const applyTransform = useCallback(
-    (val: number) => {
-      const normalized = normalizeOffset(val);
-      offsetRef.current = normalized;
-      const track = trackRef.current;
-      if (track) {
-        track.style.transform = `translate3d(${-normalized.toFixed(2)}px, 0, 0)`;
-        track.dataset.carouselOffset = normalized.toFixed(1);
-      }
-    },
-    [normalizeOffset]
-  );
-
-  const pauseAllPreviews = useCallback(() => {
-    Object.values(videoRefs.current).forEach((vid) => {
-      if (vid && !vid.paused) {
-        vid.pause();
-      }
-    });
-    setPlayingKeys({});
-  }, []);
-
-  // Measure single sequence width dynamically (including trailing gap) for seamless modulo wrap
   useEffect(() => {
-    const seqEl = seq0Ref.current;
-    if (!seqEl) return;
+    setPreviews(!reducedMotion && !isSaveDataEnabled());
+  }, [reducedMotion]);
 
-    const measure = () => {
-      const rectWidth = seqEl.getBoundingClientRect().width;
-      const computed = window.getComputedStyle(seqEl);
-      const marginRight = parseFloat(computed.marginRight || '0') || 0;
-      const total = rectWidth + marginRight;
-      if (total > 0) {
-        seqWidthRef.current = total;
-        applyTransform(offsetRef.current);
-      }
-    };
+  const goTo = useCallback(
+    (index: number) => {
+      const from = Math.round(m.target);
+      m.target = from + offsetTo(index, from);
+      m.velocity = 0;
+      m.lastInput = performance.now();
+    },
+    [m]
+  );
 
-    measure();
-    let ro: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(measure);
-      ro.observe(seqEl);
-    }
-    window.addEventListener('resize', measure, { passive: true });
-    return () => {
-      ro?.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, [applyTransform]);
+  const step = useCallback(
+    (dir: -1 | 1) => {
+      m.target = Math.round(m.target) + dir;
+      m.velocity = 0;
+      m.lastInput = performance.now();
+    },
+    [m]
+  );
 
-  // Section-level IntersectionObserver: pause motion & videos offscreen
   useEffect(() => {
     const el = sectionRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        setSectionInView(entry.isIntersecting);
-      },
-      { threshold: 0.06 }
-    );
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), {
+      threshold: 0.02,
+    });
     io.observe(el);
     return () => io.disconnect();
   }, []);
 
-  // Tab visibility pause/resume
+  // Animation loop: runs only while the section is on screen
   useEffect(() => {
-    if (typeof document === 'undefined') return;
-    const onVis = () => setTabVisible(document.visibilityState === 'visible');
-    document.addEventListener('visibilitychange', onVis);
-    return () => document.removeEventListener('visibilitychange', onVis);
-  }, []);
+    if (!inView) return undefined;
+    let raf = 0;
+    let last = performance.now();
+    m.lastInput = last;
+    const glow = createGlow(glowRef.current);
+    let slowFrames = 0;
 
-  // Sync visible card video playback (max 4 desktop / max 2 mobile) + lazy source mounting
-  const syncVisibleVideos = useCallback(() => {
-    if (!previewsEnabled || !sectionInView || !tabVisible) {
-      pauseAllPreviews();
-      return;
-    }
+    const frame = (now: number) => {
+      const elapsed = now - last;
+      const dt = Math.min(0.12, elapsed / 1000);
+      last = now;
 
-    const vp = viewportRef.current;
-    if (!vp) return;
-    const vpRect = vp.getBoundingClientRect();
-    if (vpRect.width === 0) return;
+      // Devices that cannot keep up lose the floor reflection, not the motion
+      slowFrames = Math.max(0, slowFrames + (elapsed > 30 ? 1 : -1));
+      if (slowFrames > 45) sectionRef.current?.setAttribute('data-lite', '');
 
-    const isNarrow = window.innerWidth <= 768;
-    const maxConcurrent = isNarrow ? 2 : 4;
-    const visibleVideoKeys: Array<{ key: string; ratio: number; centerDist: number }> = [];
-    const nearKeys: string[] = [];
-    const vpCenter = (vpRect.left + vpRect.right) / 2;
-
-    Object.entries(cardRefs.current).forEach(([key, cardEl]) => {
-      if (!cardEl) return;
-      const r = cardEl.getBoundingClientRect();
-      if (r.width <= 0) return;
-
-      const near = r.right >= vpRect.left - 760 && r.left <= vpRect.right + 760;
-      if (near) nearKeys.push(key);
-
-      const overlap = Math.max(0, Math.min(r.right, vpRect.right) - Math.max(r.left, vpRect.left));
-      const ratio = overlap / r.width;
-
-      // Eligible immediately once a card is meaningfully visible (does NOT wait for the following card)
-      if (ratio >= 0.42) {
-        const slug = key.slice(2);
-        const study = PORTFOLIO_CASE_STUDIES.find((s) => s.slug === slug);
-        if (study?.cardPreviewVideo) {
-          const cardCenter = (r.left + r.right) / 2;
-          visibleVideoKeys.push({ key, ratio, centerDist: Math.abs(cardCenter - vpCenter) });
-        }
-      }
-    });
-
-    if (nearKeys.length > 0) {
-      setLoadedKeys((prev) => {
-        let changed = false;
-        const next = { ...prev };
-        nearKeys.forEach((k) => {
-          if (!next[k]) {
-            next[k] = true;
-            changed = true;
+      if (!m.dragging) {
+        if (Math.abs(m.velocity) > 0.02) {
+          // Coast after a flick, then settle on the nearest film
+          m.target += m.velocity * dt;
+          m.velocity *= Math.exp(-3.4 * dt);
+          if (Math.abs(m.velocity) < 0.55) {
+            m.velocity = 0;
+            m.target = Math.round(m.target);
           }
-        });
-        return changed ? next : prev;
-      });
-    }
-
-    // Prioritize the MOST visible cards inside the active viewport so exiting cards pause
-    // immediately and newly entering cards start playing right away
-    visibleVideoKeys.sort((a, b) => {
-      if (Math.abs(b.ratio - a.ratio) > 0.08) return b.ratio - a.ratio;
-      return a.centerDist - b.centerDist;
-    });
-    const eligibleSet = new Set(visibleVideoKeys.slice(0, maxConcurrent).map((v) => v.key));
-    eligibleKeysRef.current = eligibleSet;
-
-    Object.entries(videoRefs.current).forEach(([key, vid]) => {
-      if (!vid) return;
-      if (eligibleSet.has(key)) {
-        vid.muted = true;
-        vid.defaultMuted = true;
-        if (!vid.getAttribute('src')) return;
-        if (vid.paused) {
-          const p = vid.play();
-          if (p !== undefined) {
-            p.then(() => {
-              setBlockedKeys((prev) => (prev[key] ? { ...prev, [key]: false } : prev));
-              setPlayingKeys((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
-            }).catch(() => {
-              if (vid.readyState >= 2) {
-                setBlockedKeys((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
-              }
-              setPlayingKeys((prev) => (prev[key] ? { ...prev, [key]: false } : prev));
-            });
-          }
+        } else if (
+          autoOn &&
+          !reducedMotion &&
+          !m.hover &&
+          !m.focus &&
+          !document.hidden &&
+          now - m.lastInput > AUTO_MS
+        ) {
+          m.target = Math.round(m.target) + 1;
+          m.lastInput = now;
         }
-      } else if (!vid.paused) {
-        vid.pause();
-        setPlayingKeys((prev) => (prev[key] ? { ...prev, [key]: false } : prev));
+      }
+      const ease = reducedMotion ? 1 : 1 - Math.exp(-(m.dragging ? 22 : 5.2) * dt);
+      m.pos += (m.target - m.pos) * ease;
+
+      // Page scroll spins the ring in as it arrives and out as it leaves
+      const stage = stageRef.current;
+      if (stage && !reducedMotion) {
+        const r = stage.getBoundingClientRect();
+        const away = (r.top + r.height / 2 - window.innerHeight / 2) / window.innerHeight;
+        const beyond = Math.sign(away) * Math.max(0, Math.abs(away) - 0.22);
+        m.scroll += (beyond * 3.2 - m.scroll) * (1 - Math.exp(-9 * dt));
+        m.tiltX += (m.aimX - m.tiltX) * (1 - Math.exp(-5 * dt));
+        m.tiltY += (m.aimY - m.tiltY) * (1 - Math.exp(-5 * dt));
+      }
+
+      const shown = m.pos - m.scroll;
+      if (cameraRef.current) {
+        const pitch = -8 + m.tiltX - Math.abs(m.scroll) * 5;
+        cameraRef.current.style.transform = `rotateX(${pitch.toFixed(2)}deg) rotateY(${m.tiltY.toFixed(2)}deg)`;
+      }
+      for (let i = 0; i < COUNT; i++) {
+        const offset = offsetTo(i, shown);
+        const d = Math.abs(offset);
+        const card = cardRefs.current[i];
+        if (card) {
+          // Each screen is turned on its own: rotating a shared parent makes browsers
+          // drop clicks whenever that parent is edge-on to the viewer
+          card.style.setProperty('--angle', `${(offset * STEP).toFixed(3)}deg`);
+          card.style.setProperty('--shade', Math.min(0.86, d * 0.36).toFixed(3));
+          // Titles show on side screens, not on the front one or on the far side
+          const label = Math.min(1, d * 1.6) * Math.max(0, Math.min(1, 3 - d));
+          card.style.setProperty('--label', label.toFixed(3));
+        }
+      }
+
+      const next = wrap(Math.round(m.pos));
+      if (next !== m.active) {
+        m.active = next;
+        setActive(next);
+      }
+      glow(cardRefs.current[next]?.querySelector('img'), reducedMotion ? 1 : 1 - Math.exp(-3 * dt));
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [inView, autoOn, reducedMotion, m]);
+
+  // Only the front film plays
+  useEffect(() => {
+    videoRefs.current.forEach((video, i) => {
+      if (!video) return;
+      if (i === active && inView && previews) {
+        video.muted = true;
+        video.play().catch(() => undefined);
+      } else if (!video.paused) {
+        video.pause();
       }
     });
-  }, [previewsEnabled, sectionInView, tabVisible, pauseAllPreviews]);
+  }, [active, inView, previews]);
 
-  // Trigger initial & visibility-change video sync
+  // Horizontal trackpad / shift-wheel turns the ring; vertical scrolling is left alone
   useEffect(() => {
-    if (!sectionInView || !tabVisible || !previewsEnabled) {
-      pauseAllPreviews();
-      return;
-    }
-    const t = window.setTimeout(syncVisibleVideos, 120);
-    return () => window.clearTimeout(t);
-  }, [sectionInView, tabVisible, previewsEnabled, syncVisibleVideos, pauseAllPreviews]);
-
-  // Continuous right-to-left seamless requestAnimationFrame loop
-  useEffect(() => {
-    if (!sectionInView || !tabVisible) return;
-
-    let rafId = 0;
-    let lastTime = performance.now();
-
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
-      lastTime = now;
-
-      const tween = tweenRef.current;
-      if (tween.active) {
-        const progress = Math.min(1, (now - tween.startTime) / tween.duration);
-        const eased = 1 - Math.pow(1 - progress, 3);
-        applyTransform(tween.startOffset + tween.delta * eased);
-        if (progress >= 1) {
-          tween.active = false;
-        }
-      } else if (
-        !reducedMotion &&
-        !hoverPausedRef.current &&
-        !pointerDownRef.current &&
-        now >= arrowCooldownUntilRef.current &&
-        seqWidthRef.current > 0
-      ) {
-        const isMobile = window.innerWidth <= 768;
-        const speedPxPerSec = isMobile ? 22 : 30;
-        applyTransform(offsetRef.current + speedPxPerSec * dt);
-      }
-
-      // Sync visible card previews frequently (~5.5 times/sec) so cards start as soon as they enter view
-      if (now - lastVideoSyncRef.current > 180) {
-        lastVideoSyncRef.current = now;
-        syncVisibleVideos();
-      }
-
-      rafId = window.requestAnimationFrame(tick);
+    const stage = stageRef.current;
+    if (!stage) return undefined;
+    let settle = 0;
+    const onWheel = (e: WheelEvent) => {
+      const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
+      if (Math.abs(dx) <= Math.abs(e.shiftKey ? 0 : e.deltaY)) return;
+      e.preventDefault();
+      m.velocity = 0;
+      m.target += dx / 420;
+      m.lastInput = performance.now();
+      window.clearTimeout(settle);
+      settle = window.setTimeout(() => {
+        m.target = Math.round(m.target);
+      }, 140);
     };
-
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [sectionInView, tabVisible, reducedMotion, applyTransform, syncVisibleVideos]);
-
-  // Cleanup all videos on unmount
-  useEffect(() => {
-    return () => pauseAllPreviews();
-  }, [pauseAllPreviews]);
-
-  // Smooth arrow step across infinite boundary (LEFT = previous cards, RIGHT = next cards)
-  const stepCarousel = (dir: -1 | 1) => {
-    const isMobile = typeof window !== 'undefined' && window.innerWidth <= 640;
-    const stepPx = isMobile ? 302 : 364;
-    const now = performance.now();
-    tweenRef.current = {
-      active: true,
-      startTime: now,
-      duration: 420,
-      startOffset: offsetRef.current,
-      delta: dir * stepPx,
+    stage.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      window.clearTimeout(settle);
+      stage.removeEventListener('wheel', onWheel);
     };
-    arrowCooldownUntilRef.current = now + 1100;
-    window.setTimeout(syncVisibleVideos, 460);
-  };
+  }, [m]);
 
-  // Desktop hover pause / exact-position resume
-  const handleMouseEnter = () => {
-    hoverPausedRef.current = true;
-    setIsPausedUi(true);
-  };
+  const cardsPerPixel = () => 1 / Math.max(220, (cardRefs.current[0]?.offsetWidth ?? 480) * 0.86);
 
-  const handleMouseLeave = () => {
-    hoverPausedRef.current = false;
-    setIsPausedUi(false);
-  };
-
-  // Mobile touch-and-hold pause + manual horizontal swipe/drag without accidental card clicks
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    // Do not hijack arrow button clicks
-    if ((e.target as HTMLElement).closest('button')) return;
+  const onPointerDown = (e: React.PointerEvent) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-
-    pointerDownRef.current = true;
-    didDragRef.current = false;
-    tweenRef.current.active = false;
-    dragStartXRef.current = e.clientX;
-    dragStartYRef.current = e.clientY;
-    dragStartOffsetRef.current = offsetRef.current;
-    setIsPausedUi(true);
+    m.dragging = true;
+    m.didDrag = false;
+    m.velocity = 0;
+    m.startX = m.lastX = e.clientX;
+    m.startY = e.clientY;
+    m.startPos = m.pos;
+    m.lastT = performance.now();
   };
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!pointerDownRef.current) return;
-    const dx = e.clientX - dragStartXRef.current;
-    const dy = e.clientY - dragStartYRef.current;
-
-    if (!didDragRef.current) {
-      if (Math.abs(dx) > 7 && Math.abs(dx) > Math.abs(dy)) {
-        didDragRef.current = true;
-      } else {
-        return;
-      }
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse' && stageRef.current) {
+      const r = stageRef.current.getBoundingClientRect();
+      m.aimY = ((e.clientX - r.left) / r.width - 0.5) * 9;
+      m.aimX = -((e.clientY - r.top) / r.height - 0.5) * 6;
     }
-
-    // Dragging left (dx < 0) advances right-to-left (increases offset)
-    applyTransform(dragStartOffsetRef.current - dx);
+    if (!m.dragging) return;
+    const dx = e.clientX - m.startX;
+    if (!m.didDrag) {
+      if (Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(e.clientY - m.startY)) return;
+      m.didDrag = true;
+      stageRef.current?.setPointerCapture(e.pointerId);
+    }
+    const now = performance.now();
+    const k = cardsPerPixel();
+    m.target = m.startPos - dx * k;
+    const v = (-(e.clientX - m.lastX) * k) / Math.max(0.008, (now - m.lastT) / 1000);
+    m.velocity = m.velocity * 0.6 + v * 0.4;
+    m.lastX = e.clientX;
+    m.lastT = now;
+    m.lastInput = now;
   };
 
-  const handlePointerEnd = () => {
-    if (!pointerDownRef.current) return;
-    pointerDownRef.current = false;
-    setIsPausedUi(hoverPausedRef.current);
-    syncVisibleVideos();
-    // Clear didDrag slightly after click dispatch cycle
-    window.setTimeout(() => {
-      didDragRef.current = false;
-    }, 80);
+  const endDrag = () => {
+    if (!m.dragging) return;
+    m.dragging = false;
+    if (m.didDrag) {
+      const stale = performance.now() - m.lastT > 90;
+      m.velocity = stale || reducedMotion ? 0 : Math.max(-9, Math.min(9, m.velocity));
+      if (Math.abs(m.velocity) < 0.55) {
+        m.velocity = 0;
+        m.target = Math.round(m.target);
+      }
+      window.setTimeout(() => {
+        m.didDrag = false;
+      }, 60);
+    }
+    m.lastInput = performance.now();
   };
 
-  const handleManualPreviewPlay = (e: React.MouseEvent, key: string) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const vid = videoRefs.current[key];
-    if (!vid) return;
-    vid.muted = true;
-    vid
-      .play()
-      .then(() => {
-        setBlockedKeys((prev) => ({ ...prev, [key]: false }));
-        setPlayingKeys((prev) => ({ ...prev, [key]: true }));
-      })
-      .catch(() => {
-        setBlockedKeys((prev) => ({ ...prev, [key]: true }));
-      });
-  };
+  const near = (i: number) => Math.abs(offsetTo(i, active)) <= 1;
 
   return (
     <section id="our-work" ref={sectionRef} className={`section--violet ${styles.section}`}>
-      <div className="hf-container">
-        <div className={styles.headerBlock} data-reveal>
-          <h2 className={`hf-heading-lg ${styles.heading}`}>
-            CREATIVE WORK. REAL IMPACT.
-          </h2>
-          <p className={styles.subhead}>
-            Explore verified Nunnarivu.ai productions, generative film workflows, and enterprise AI systems.
-          </p>
-        </div>
+      <canvas ref={glowRef} className={styles.ambient} width={128} height={72} aria-hidden="true" />
+
+      <div className={`hf-container ${styles.headerBlock}`} data-reveal>
+        <h2 className={`hf-heading-lg ${styles.heading}`}>CREATIVE WORK. REAL IMPACT.</h2>
+        <p className={styles.subhead}>
+          Explore verified Nunnarivu.ai productions, generative film workflows, and enterprise AI
+          systems.
+        </p>
       </div>
 
       <div
-        className={styles.carouselWrapper}
-        data-reveal
-        data-carousel-paused={isPausedUi ? 'true' : 'false'}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
+        role="region"
+        aria-roledescription="carousel"
+        aria-label="Nunnarivu.ai Portfolio Case Studies"
+        onMouseEnter={() => {
+          m.hover = true;
+        }}
+        onMouseLeave={() => {
+          m.hover = false;
+          m.aimX = 0;
+          m.aimY = 0;
+          m.lastInput = performance.now();
+        }}
+        onFocus={(e) => {
+          m.focus = e.target.matches(':focus-visible');
+        }}
+        onBlur={() => {
+          m.focus = false;
+        }}
+        onKeyDown={(e) => {
+          if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+          e.preventDefault();
+          const dir = e.key === 'ArrowRight' ? 1 : -1;
+          step(dir);
+          // Keep keyboard focus on the front screen
+          if (cardRefs.current.includes(document.activeElement as HTMLAnchorElement)) {
+            cardRefs.current[wrap(Math.round(m.target))]?.focus({ preventScroll: true });
+          }
+        }}
       >
-        {/* Left Edge Navigation Control */}
-        <button
-          type="button"
-          className={`${styles.edgeArrow} ${styles.edgeArrowLeft}`}
-          aria-label="Previous portfolio case studies"
-          data-testid="carousel-prev"
-          onClick={() => stepCarousel(-1)}
-        >
-          <ChevronLeft size={20} />
-        </button>
-
-        {/* Continuous Seamless Marquee Viewport */}
         <div
-          ref={viewportRef}
-          className={styles.marqueeViewport}
-          tabIndex={0}
-          role="region"
-          aria-roledescription="carousel"
-          aria-label="Nunnarivu.ai Portfolio Case Studies"
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerEnd}
-          onPointerCancel={handlePointerEnd}
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowRight') {
+          ref={stageRef}
+          className={styles.stage}
+          data-testid="work-stage"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onLostPointerCapture={endDrag}
+          onPointerLeave={() => {
+            if (!m.didDrag) endDrag();
+          }}
+          onClickCapture={(e) => {
+            if (m.didDrag) {
               e.preventDefault();
-              stepCarousel(1);
-            } else if (e.key === 'ArrowLeft') {
-              e.preventDefault();
-              stepCarousel(-1);
+              e.stopPropagation();
             }
           }}
         >
-          <div
-            ref={trackRef}
-            className={styles.marqueeTrack}
-            data-testid="carousel-track"
-            data-carousel-offset="0"
-          >
-            {SEQUENCES.map((seqIndex) => {
-              const isClone = seqIndex === 1;
-              return (
-                <div
-                  key={seqIndex}
-                  ref={seqIndex === 0 ? seq0Ref : undefined}
-                  className={styles.sequenceGroup}
-                  aria-hidden={isClone ? 'true' : undefined}
-                  data-sequence={seqIndex}
+          <div ref={cameraRef} className={styles.camera}>
+              {FILMS.map((film, i) => (
+                <Link
+                  key={film.slug}
+                  ref={(el) => {
+                    cardRefs.current[i] = el;
+                  }}
+                  to={`/case-studies/${film.slug}`}
+                  className={styles.card}
+                  style={
+                    {
+                      '--angle': `${i * STEP}deg`,
+                      '--shade': Math.min(0.86, Math.abs(offsetTo(i, 0)) * 0.36),
+                      '--label': i === 0 || Math.abs(offsetTo(i, 0)) >= 3 ? 0 : 1,
+                    } as React.CSSProperties
+                  }
+                  draggable={false}
+                  data-card-slug={film.slug}
+                  data-near={near(i)}
+                  aria-label={`View case study: ${film.title}`}
+                  onFocus={(e) => {
+                    if (e.target.matches(':focus-visible')) goTo(i);
+                  }}
+                  onClick={(e) => {
+                    // A side screen first comes to the front; the front screen opens
+                    if (i === active || e.detail === 0 || e.metaKey || e.ctrlKey) return;
+                    e.preventDefault();
+                    goTo(i);
+                  }}
                 >
-                  {PORTFOLIO_CASE_STUDIES.map((study) => {
-                    const cardKey = `${seqIndex}:${study.slug}`;
-                    const hasVideo = Boolean(study.cardPreviewVideo && previewsEnabled);
-                    const shouldAttachSource = Boolean(hasVideo && loadedKeys[cardKey]);
-                    const isPlaying = Boolean(playingKeys[cardKey]);
-                    const isBlocked = Boolean(blockedKeys[cardKey]);
-
-                    return (
-                      <Link
-                        key={cardKey}
-                        ref={(el) => {
-                          cardRefs.current[cardKey] = el;
-                        }}
-                        data-card-slug={study.slug}
-                        data-card-clone={isClone ? 'true' : 'false'}
-                        data-preview-playing={isPlaying ? 'true' : 'false'}
-                        to={`/case-studies/${study.slug}`}
-                        tabIndex={isClone ? -1 : undefined}
-                        draggable={false}
-                        onClick={(e) => {
-                          if (didDragRef.current) {
-                            e.preventDefault();
-                            return;
-                          }
-                          pauseAllPreviews();
-                        }}
-                        className={styles.card}
-                        aria-label={isClone ? undefined : `View case study: ${study.title}`}
-                      >
-                        <div className={styles.posterLayer}>
-                          {/* Always-present crisp thumbnail prevents any blank or black video frame before playback */}
-                          <img
-                            src={study.thumbnail}
-                            alt={isClone ? '' : study.title}
-                            className={styles.posterImg}
-                            loading="eager"
-                            draggable={false}
-                          />
-                          {hasVideo && (
-                            <video
-                              ref={(el) => {
-                                videoRefs.current[cardKey] = el;
-                              }}
-                              src={shouldAttachSource ? study.cardPreviewVideo : undefined}
-                              className={`${styles.posterVideo} ${
-                                readyKeys[cardKey] && isPlaying ? styles.posterVideoVisible : ''
-                              }`}
-                              poster={study.thumbnail}
-                              muted
-                              loop
-                              playsInline
-                              preload={shouldAttachSource ? 'auto' : 'none'}
-                              aria-hidden="true"
-                              data-video-ready={readyKeys[cardKey] ? 'true' : 'false'}
-                              onLoadedData={() => {
-                                setReadyKeys((prev) =>
-                                  prev[cardKey] ? prev : { ...prev, [cardKey]: true }
-                                );
-                              }}
-                              onCanPlay={(e) => {
-                                setReadyKeys((prev) =>
-                                  prev[cardKey] ? prev : { ...prev, [cardKey]: true }
-                                );
-                                const vid = e.currentTarget;
-                                if (
-                                  eligibleKeysRef.current.has(cardKey) &&
-                                  sectionInView &&
-                                  tabVisible &&
-                                  vid.paused
-                                ) {
-                                  vid.muted = true;
-                                  vid
-                                    .play()
-                                    .then(() => {
-                                      setBlockedKeys((prev) =>
-                                        prev[cardKey] ? { ...prev, [cardKey]: false } : prev
-                                      );
-                                      setPlayingKeys((prev) =>
-                                        prev[cardKey] ? prev : { ...prev, [cardKey]: true }
-                                      );
-                                    })
-                                    .catch(() => {
-                                      setBlockedKeys((prev) =>
-                                        prev[cardKey] ? prev : { ...prev, [cardKey]: true }
-                                      );
-                                    });
-                                }
-                              }}
-                              onPlaying={() => {
-                                setReadyKeys((prev) =>
-                                  prev[cardKey] ? prev : { ...prev, [cardKey]: true }
-                                );
-                                setPlayingKeys((prev) =>
-                                  prev[cardKey] ? prev : { ...prev, [cardKey]: true }
-                                );
-                              }}
-                              onPlay={() =>
-                                setPlayingKeys((prev) =>
-                                  prev[cardKey] ? prev : { ...prev, [cardKey]: true }
-                                )
-                              }
-                              onPause={() =>
-                                setPlayingKeys((prev) =>
-                                  prev[cardKey] ? { ...prev, [cardKey]: false } : prev
-                                )
-                              }
-                            />
-                          )}
-                          <div className={styles.posterScrim} aria-hidden="true" />
-                        </div>
-
-                        <div className={styles.topRow}>
-                          <span className={styles.categoryTag}>{study.category}</span>
-                          <div className={styles.topRightActions}>
-                            {hasVideo && isBlocked && !isClone && (
-                              <button
-                                type="button"
-                                className={styles.fallbackPlayBtn}
-                                aria-label={`Play preview for ${study.title}`}
-                                onClick={(e) => handleManualPreviewPlay(e, cardKey)}
-                              >
-                                <Play size={11} />
-                              </button>
-                            )}
-                            {hasVideo && !isBlocked && (
-                              <span
-                                className={`${styles.liveDotBadge} ${
-                                  isPlaying ? styles.liveDotBadgeActive : ''
-                                }`}
-                                aria-hidden="true"
-                                title="Live video preview"
-                              >
-                                <Play size={10} />
-                              </span>
-                            )}
-                            <span className={styles.openArrow} aria-hidden="true">
-                              <ArrowUpRight size={15} />
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className={styles.centerBrandTitle}>{study.shortTitle}</div>
-
-                        <div className={styles.bottomMeta}>
-                          <h3 className={styles.cardTitle}>{study.title}</h3>
-                          <p className={styles.hoverStory}>{study.summary}</p>
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              );
-            })}
+                  <img
+                    src={film.thumbnail}
+                    alt=""
+                    className={styles.media}
+                    loading="lazy"
+                    decoding="async"
+                    draggable={false}
+                  />
+                  {previews && film.cardPreviewVideo && (
+                    <video
+                      ref={(el) => {
+                        videoRefs.current[i] = el;
+                      }}
+                      src={inView && near(i) ? film.cardPreviewVideo : undefined}
+                      className={`${styles.media} ${styles.video} ${playing === i && active === i ? styles.videoOn : ''}`}
+                      muted
+                      loop
+                      playsInline
+                      preload={near(i) ? 'auto' : 'none'}
+                      aria-hidden="true"
+                      tabIndex={-1}
+                      onPlaying={() => setPlaying(i)}
+                      onCanPlay={(e) => {
+                        if (i === m.active && e.currentTarget.paused) {
+                          e.currentTarget.play().catch(() => undefined);
+                        }
+                      }}
+                    />
+                  )}
+                  <span className={styles.shade} aria-hidden="true" />
+                  <span className={styles.label} aria-hidden="true">
+                    {film.shortTitle}
+                  </span>
+                </Link>
+              ))}
           </div>
         </div>
 
-        {/* Right Edge Navigation Control */}
-        <button
-          type="button"
-          className={`${styles.edgeArrow} ${styles.edgeArrowRight}`}
-          aria-label="Next portfolio case studies"
-          data-testid="carousel-next"
-          onClick={() => stepCarousel(1)}
-        >
-          <ChevronRight size={20} />
-        </button>
+        <div className={`hf-container ${styles.info}`}>
+          <div className={styles.captions}>
+            {FILMS.map((film, i) => (
+              <div
+                key={film.slug}
+                className={`${styles.caption} ${i === active ? styles.captionOn : ''}`}
+                aria-hidden={i !== active}
+              >
+                <p className={styles.category}>{film.category}</p>
+                <h3 className={styles.title}>{film.title}</h3>
+                <p className={styles.summary}>{film.summary}</p>
+              </div>
+            ))}
+          </div>
+
+          <Link to={`/case-studies/${FILMS[active].slug}`} className={styles.open}>
+            <span>View project</span>
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+
+          <div className={styles.controls}>
+            <button
+              type="button"
+              className={styles.control}
+              aria-label="Previous project"
+              data-testid="carousel-prev"
+              onClick={() => step(-1)}
+            >
+              <ChevronLeft size={20} aria-hidden="true" />
+            </button>
+            <div className={styles.ticks}>
+              {FILMS.map((film, i) => (
+                <button
+                  key={film.slug}
+                  type="button"
+                  className={`${styles.tick} ${i === active ? styles.tickOn : ''}`}
+                  aria-label={`Show ${film.title}`}
+                  aria-current={i === active ? 'true' : undefined}
+                  onClick={() => goTo(i)}
+                />
+              ))}
+            </div>
+            <button
+              type="button"
+              className={styles.control}
+              aria-label="Next project"
+              data-testid="carousel-next"
+              onClick={() => step(1)}
+            >
+              <ChevronRight size={20} aria-hidden="true" />
+            </button>
+            {!reducedMotion && (
+              <button
+                type="button"
+                className={styles.control}
+                aria-label={autoOn ? 'Pause automatic rotation' : 'Start automatic rotation'}
+                onClick={() => setAutoOn((v) => !v)}
+              >
+                {autoOn ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     </section>
   );

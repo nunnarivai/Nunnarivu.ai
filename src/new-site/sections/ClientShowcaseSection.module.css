@@ -1,7 +1,27 @@
 .section {
+  --card-w: min(76vw, 44vh * 16 / 9);
+  --card-h: calc(var(--card-w) * 9 / 16);
+  /* 11 screens: radius that leaves a small gap between neighbours */
+  --radius: calc(var(--card-w) * 1.84);
+
+  position: relative;
+  isolation: isolate;
   width: 100%;
-  padding-block: clamp(56px, 7vw, 96px);
+  padding-block: clamp(56px, 6vw, 96px);
+  overflow: hidden;
   background: var(--violet-gradient);
+}
+
+/* Light from the front film spills into the room (a tiny canvas, scaled up) */
+.ambient {
+  position: absolute;
+  top: 4%;
+  left: -10%;
+  width: 120%;
+  height: 76%;
+  z-index: -1;
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 .headerBlock {
@@ -9,7 +29,6 @@
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  margin-bottom: 40px;
 }
 
 .heading {
@@ -18,305 +37,256 @@
 }
 
 .subhead {
-  font-size: 14.5px;
-  line-height: 1.5;
-  color: var(--violet-text-secondary);
+  max-width: 620px;
+  font-size: clamp(0.95rem, 1vw, 1.1rem);
+  line-height: 1.55;
   text-align: center;
-  max-width: 560px;
+  text-wrap: balance;
+  color: var(--violet-text-secondary);
 }
 
-/* Seamless Infinite Carousel Stage with Left/Right Edge Arrows */
-.carouselWrapper {
-  position: relative;
-  width: 100%;
-  overflow: hidden;
-  padding-block: 6px;
-}
-
-.marqueeViewport {
-  width: 100%;
-  overflow: hidden;
-  touch-action: pan-y;
+.stage {
+  height: calc(var(--card-h) * 1.46);
+  display: grid;
+  place-items: center;
+  perspective: calc(var(--card-w) * 2.5);
+  perspective-origin: 50% 42%;
+  overflow: clip;
   cursor: grab;
+  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
 }
 
-.marqueeViewport:active {
+.stage:active {
   cursor: grabbing;
 }
 
-.marqueeTrack {
-  display: flex;
-  align-items: stretch;
-  width: max-content;
-  will-change: transform;
+.camera {
+  position: relative;
+  width: var(--card-w);
+  height: var(--card-h);
+  transform-style: preserve-3d;
+  /* These planes cross the front screen; only the screens take clicks */
+  pointer-events: none;
 }
 
-.sequenceGroup {
-  display: flex;
-  align-items: stretch;
-  gap: 16px;
-  margin-right: 16px;
-  flex-shrink: 0;
-}
-
-/* Vertically Centered Left & Right Outer-Edge Controls */
-.edgeArrow {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 12;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: rgba(23, 17, 34, 0.78);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(184, 167, 255, 0.34);
-  color: #eee8fa;
-  box-shadow: 0 10px 28px rgba(8, 5, 16, 0.48);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease,
-    transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.edgeArrowLeft {
-  left: clamp(12px, 2vw, 24px);
-}
-
-.edgeArrowRight {
-  right: clamp(12px, 2vw, 24px);
-}
-
-.edgeArrow:hover {
-  background: rgba(45, 32, 69, 0.94);
-  border-color: rgba(223, 186, 131, 0.68);
-  color: var(--btn-gold);
-  transform: translateY(-50%) scale(1.06);
-  box-shadow: 0 12px 32px rgba(98, 80, 216, 0.34);
-}
-
-.edgeArrow:active {
-  transform: translateY(-50%) scale(0.97);
-}
-
-.edgeArrow:focus-visible {
-  outline: 2px solid var(--btn-gold);
-  outline-offset: 2px;
+.camera {
+  transform: rotateX(-8deg);
 }
 
 .card {
-  position: relative;
-  flex: 0 0 348px;
-  width: 348px;
-  height: 458px;
-  border-radius: var(--radius-lg);
+  position: absolute;
+  inset: 0;
   overflow: hidden;
-  border: 1px solid var(--violet-border);
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 22px;
+  pointer-events: auto;
+  border-radius: clamp(12px, 1.2vw, 22px);
   background: #1a1429;
-  box-shadow: 0 20px 50px rgba(8, 5, 16, 0.45);
-  transition: border-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
+  transform: translateZ(calc(4px - var(--radius))) rotateY(var(--angle)) translateZ(var(--radius));
+  will-change: transform;
 }
 
-.card:hover {
-  border-color: rgba(223, 186, 131, 0.55);
-  transform: translateY(-4px);
-  box-shadow: 0 24px 56px rgba(101, 80, 219, 0.26);
+/* Floor reflection, only on the screens facing the viewer */
+.section:not([data-lite]) .card[data-near='true'] {
+  -webkit-box-reflect: below 10px linear-gradient(transparent 72%, rgba(0, 0, 0, 0.2));
 }
 
-.posterLayer {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
+.card:focus-visible {
+  outline: 3px solid var(--btn-gold);
+  outline-offset: 4px;
 }
 
-.posterImg {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center center;
-  display: block;
-  transition: transform 0.65s var(--ease-out-expo), filter 0.35s ease;
-}
-
-.posterVideo {
+.media {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center center;
-  display: block;
-  opacity: 0;
-  transition: opacity 0.35s ease, transform 0.65s var(--ease-out-expo);
   pointer-events: none;
 }
 
-.posterVideoVisible {
+.video {
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.videoOn {
   opacity: 1;
 }
 
-.card:hover .posterImg,
-.card:hover .posterVideo {
-  transform: scale(1.05);
-  filter: brightness(1.08);
-}
-
-.posterScrim {
+.shade {
   position: absolute;
   inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(16, 12, 26, 0.56) 0%,
-    rgba(18, 14, 30, 0.36) 42%,
-    rgba(16, 12, 26, 0.92) 100%
-  );
+  background: #120c1f;
+  opacity: var(--shade);
 }
 
-.topRow {
+.label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 18% 7% 6%;
+  background: linear-gradient(transparent, rgba(14, 9, 25, 0.82));
+  font-family: var(--font-display);
+  font-size: clamp(0.95rem, 1.5vw, 1.7rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+  opacity: var(--label, 1);
+}
+
+.info {
   position: relative;
-  z-index: 2;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  text-align: center;
 }
 
-.topRightActions {
-  display: inline-flex;
+.captions {
+  width: 100%;
+  display: grid;
+}
+
+.caption {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 6px;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s 0.2s;
 }
 
-.liveDotBadge,
-.fallbackPlayBtn {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: rgba(18, 15, 28, 0.78);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(184, 167, 255, 0.3);
-  color: rgba(255, 255, 255, 0.85);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+.captionOn {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.5s 0.12s ease, transform 0.6s 0.12s var(--ease-out-expo), visibility 0s;
 }
 
-.liveDotBadgeActive {
-  border-color: rgba(223, 186, 131, 0.55);
-  color: var(--btn-gold);
-}
-
-.fallbackPlayBtn {
-  cursor: pointer;
-  border-color: rgba(223, 186, 131, 0.6);
-  color: var(--btn-gold);
-}
-
-.fallbackPlayBtn:hover {
-  background: var(--btn-gold);
-  color: var(--btn-gold-text);
-}
-
-.categoryTag {
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: rgba(18, 15, 28, 0.82);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(184, 167, 255, 0.28);
-  font-size: 11px;
+.category {
+  font-size: 0.95rem;
   font-weight: 600;
   color: var(--btn-gold);
 }
 
-.openArrow {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: rgba(184, 167, 255, 0.16);
-  backdrop-filter: blur(8px);
+.title {
+  max-width: 26ch;
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 2.5vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
   color: #ffffff;
+}
+
+.summary {
+  max-width: 62ch;
+  margin-top: 12px;
+  font-size: clamp(0.95rem, 1.05vw, 1.12rem);
+  line-height: 1.6;
+  text-wrap: pretty;
+  color: var(--violet-text-secondary);
+}
+
+.open.open {
+  min-height: 48px;
+  margin-top: 24px;
+  padding: 0 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: var(--radius-control);
+  background: var(--btn-gold);
+  color: var(--btn-gold-text);
+  font-size: 15px;
+  font-weight: 600;
+  transition: filter 0.18s ease;
+}
+
+.open.open:hover {
+  filter: brightness(1.08);
+}
+
+.controls {
+  margin-top: 26px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.control {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 0.18s ease, color 0.18s ease;
+  border: 1px solid rgba(184, 167, 255, 0.34);
+  border-radius: 50%;
+  color: #eee8fa;
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease;
 }
 
-.card:hover .openArrow {
-  background: var(--btn-gold);
-  color: var(--btn-gold-text);
+.control:hover {
+  border-color: var(--btn-gold);
+  color: var(--btn-gold);
 }
 
-.cardTitle {
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.25;
-  color: #ffffff;
+.control:focus-visible,
+.tick:focus-visible,
+.open:focus-visible {
+  outline: 2px solid var(--btn-gold);
+  outline-offset: 3px;
 }
 
-.centerBrandTitle {
-  position: relative;
-  z-index: 2;
-  margin-block: auto;
-  text-align: center;
-  font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  color: #ffffff;
-  text-shadow: 0 6px 24px rgba(10, 7, 18, 0.72);
-}
-
-.bottomMeta {
-  position: relative;
-  z-index: 2;
+.ticks {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  text-align: center;
-  gap: 6px;
 }
 
-.hoverStory {
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--violet-text-secondary);
-  max-width: 260px;
+.tick {
+  width: clamp(14px, 4.4vw, 26px);
+  height: 44px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
 }
 
-@media (max-width: 640px) {
-  .card {
-    flex: 0 0 286px;
-    width: 286px;
-    height: 396px;
-  }
+.tick::before {
+  content: '';
+  width: 4px;
+  height: 12px;
+  border-radius: 2px;
+  background: rgba(184, 167, 255, 0.42);
+  transition: height 0.3s var(--ease-out-expo), background-color 0.2s ease;
+}
 
-  .centerBrandTitle {
-    font-size: 22px;
-  }
+.tick:hover::before {
+  background: #ffffff;
+}
 
-  .edgeArrow {
-    width: 38px;
-    height: 38px;
-  }
+.tickOn::before {
+  height: 28px;
+  background: var(--btn-gold);
+}
 
-  .edgeArrowLeft {
-    left: 8px;
+@media (min-width: 900px) {
+  .section {
+    --card-w: min(42vw, 47vh * 16 / 9);
   }
+}
 
-  .edgeArrowRight {
-    right: 8px;
+@media (prefers-reduced-motion: reduce) {
+  .caption,
+  .video {
+    transition: none;
   }
 }
