@@ -151,5 +151,6 @@ export function plainSummary(html) {
     .filter(Boolean)
     .join(' ')
     .replace(/\s+/g, ' ')
-    .replace(BYLINE_RE, '')  return text.length <= 158 ? text : `${text.slice(0, 157).replace(/\s+\S*$/, '')}…`
+    .replace(BYLINE_RE, '')
+  return text.length <= 158 ? text : `${text.slice(0, 157).replace(/\s+\S*$/, '')}…`
 }
