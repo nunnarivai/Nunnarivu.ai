@@ -139,14 +139,14 @@ export const ContactSalesSection: React.FC<ContactSalesSectionProps> = ({
     const lines = [
       `Name: ${values.firstName.trim()} ${values.lastName.trim()}`,
       `Company: ${values.companyName.trim()}`,
-      values.jobTitle.trim() && `Job title: ${values.jobTitle.trim()}`,
+      values.jobTitle.trim() ? `Job title: ${values.jobTitle.trim()}` : null,
       `Email: ${values.businessEmail.trim()}`,
-      values.phone.trim() && `Phone: ${values.phone.trim()}`,
-      values.website.trim() && `Website: ${values.website.trim()}`,
+      values.phone.trim() ? `Phone: ${values.phone.trim()}` : null,
+      values.website.trim() ? `Website: ${values.website.trim()}` : null,
       `Service: ${values.interest}`,
       '',
       values.message.trim().slice(0, 1500),
-    ].filter((line) => line !== false && line !== undefined && (line === '' || Boolean(line)));
+    ].filter((line) => line !== null);
     const text = lines.join('\r\n');
     const subject = `Website enquiry: ${values.interest} (${values.companyName.trim()})`;
     return {
