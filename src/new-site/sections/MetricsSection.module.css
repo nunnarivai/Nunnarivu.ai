@@ -239,13 +239,9 @@
   height: 100%;
   width: 100%;
   transform-origin: left center;
-  transform: scaleX(1);
-  background: linear-gradient(90deg, var(--light-accent) 0%, #8f77f2 100%);
-}
-
-.workflowTabProgressRunning {
   transform: scaleX(0);
-  animation: workflowProgressFill 5s linear forwards;
+  animation: workflowProgressFill 10s linear forwards;
+  background: linear-gradient(90deg, var(--light-accent) 0%, #8f77f2 100%);
 }
 
 @keyframes workflowProgressFill {

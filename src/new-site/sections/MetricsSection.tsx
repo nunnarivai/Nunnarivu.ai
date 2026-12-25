@@ -12,8 +12,8 @@ import styles from './MetricsSection.module.css';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const WORKFLOW_ROTATE_MS = 5000;
-const WORKFLOW_MANUAL_HOLD_MS = 9000;
+/** How long each workflow tab stays open. The loading bar runs for exactly this long. */
+const WORKFLOW_ROTATE_MS = 10000;
 
 /**
  * Focused 3-Visual Discover & Brief Pre-Production Board (Stage 01):
@@ -180,10 +180,9 @@ export const MetricsSection: React.FC<MetricsSectionProps> = ({ onRequestService
   const [tabVisible, setTabVisible] = useState(
     () => (typeof document !== 'undefined' ? document.visibilityState === 'visible' : true)
   );
-  const [isPointerInteracting, setIsPointerInteracting] = useState(false);
-  const [isFocusInteracting, setIsFocusInteracting] = useState(false);
-  const [isManualHold, setIsManualHold] = useState(false);
-  const manualHoldTimerRef = useRef<number | null>(null);
+  const [isKeyboardInside, setIsKeyboardInside] = useState(false);
+  // Changes whenever a tab opens, so its loading bar always starts from empty
+  const [workflowRun, setWorkflowRun] = useState(0);
 
   const [counts, setCounts] = useState<Record<string, number>>(() => ({
     'service-categories': 18,
@@ -191,15 +190,6 @@ export const MetricsSection: React.FC<MetricsSectionProps> = ({ onRequestService
     'support-hours': 24,
     'film-stages': 6,
   }));
-
-  // Clean up manual interaction hold timer on unmount
-  useEffect(() => {
-    return () => {
-      if (manualHoldTimerRef.current !== null) {
-        window.clearTimeout(manualHoldTimerRef.current);
-      }
-    };
-  }, []);
 
   // Preload workflow images once so transitions crossfade cleanly with zero flicker
   useEffect(() => {
@@ -278,34 +268,30 @@ export const MetricsSection: React.FC<MetricsSectionProps> = ({ onRequestService
   const isActivelyCycling =
     workflowInView &&
     tabVisible &&
-    !reducedMotion &&
-    !isPointerInteracting &&
-    !isFocusInteracting &&
-    !isManualHold;
+    !isKeyboardInside;
 
-  // Single deterministic 5-second timer; cleanly cleared on unmount, interaction, or offscreen
-  useEffect(() => {
-    if (!isActivelyCycling) return;
-
-    const timerId = window.setTimeout(() => {
-      setActiveWorkflowIdx((prev) => (prev + 1) % ENTERPRISE_WORKFLOW_STAGES.length);
-    }, WORKFLOW_ROTATE_MS);
-
-    return () => window.clearTimeout(timerId);
-  }, [isActivelyCycling, activeWorkflowIdx]);
-
-  const handleManualTabSelect = (idx: number) => {
+  const openWorkflowTab = (idx: number) => {
     setActiveWorkflowIdx(idx);
-    // Pause cycling briefly during manual exploration, then resume automatically once interaction ends
-    setIsManualHold(true);
-    if (manualHoldTimerRef.current !== null) {
-      window.clearTimeout(manualHoldTimerRef.current);
-    }
-    manualHoldTimerRef.current = window.setTimeout(() => {
-      manualHoldTimerRef.current = null;
-      setIsManualHold(false);
-    }, WORKFLOW_MANUAL_HOLD_MS);
+    setWorkflowRun((n) => n + 1);
   };
+
+  // The loading bar is the timer: when it is full, the next tab opens.
+  // Off screen, or while someone moves through by keyboard, it pauses and later resumes.
+  const workflowProgress = !reducedMotion && (
+    <span className={styles.workflowTabProgressTrack} aria-hidden="true">
+      <span
+        key={workflowRun}
+        className={styles.workflowTabProgressFill}
+        style={{
+          animationDuration: `${WORKFLOW_ROTATE_MS}ms`,
+          animationPlayState: isActivelyCycling ? 'running' : 'paused',
+        }}
+        onAnimationEnd={() =>
+          openWorkflowTab((activeWorkflowIdx + 1) % ENTERPRISE_WORKFLOW_STAGES.length)
+        }
+      />
+    </span>
+  );
 
   const activeStage = ENTERPRISE_WORKFLOW_STAGES[activeWorkflowIdx] || ENTERPRISE_WORKFLOW_STAGES[0];
 
@@ -379,17 +365,15 @@ export const MetricsSection: React.FC<MetricsSectionProps> = ({ onRequestService
         })}
       </div>
 
-      {/* Interactive 4-Stage Enterprise Creative Workflow with Automatic 5s Rotation */}
+      {/* Interactive 4-Stage Enterprise Creative Workflow with Automatic 10s Rotation */}
       <div
         id="workflow"
         ref={workflowRef}
         className={`hf-container ${styles.workflowWrap}`}
-        onMouseEnter={() => setIsPointerInteracting(true)}
-        onMouseLeave={() => setIsPointerInteracting(false)}
-        onFocusCapture={() => setIsFocusInteracting(true)}
+        onFocusCapture={(e) => setIsKeyboardInside(e.target.matches(':focus-visible'))}
         onBlurCapture={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-            setIsFocusInteracting(false);
+            setIsKeyboardInside(false);
           }
         }}
       >
@@ -420,20 +404,11 @@ export const MetricsSection: React.FC<MetricsSectionProps> = ({ onRequestService
                   aria-selected={active}
                   aria-controls="workflow-tabpanel"
                   className={`${styles.workflowTab} ${active ? styles.workflowTabActive : ''}`}
-                  onClick={() => handleManualTabSelect(idx)}
+                  onClick={() => openWorkflowTab(idx)}
                 >
                   <span className={styles.workflowStepNum}>{st.step}</span>
                   <span>{st.tabLabel}</span>
-                  {active && (
-                    <span className={styles.workflowTabProgressTrack} aria-hidden="true">
-                      <span
-                        key={`${st.id}-${isActivelyCycling ? 'run' : 'idle'}`}
-                        className={`${styles.workflowTabProgressFill} ${
-                          isActivelyCycling ? styles.workflowTabProgressRunning : ''
-                        }`}
-                      />
-                    </span>
-                  )}
+                  {active && workflowProgress}
                 </button>
               );
             })}
@@ -545,7 +520,7 @@ export const MetricsSection: React.FC<MetricsSectionProps> = ({ onRequestService
                   }`}
                   aria-expanded={active}
                   aria-controls={panelId}
-                  onClick={() => handleManualTabSelect(idx)}
+                  onClick={() => openWorkflowTab(idx)}
                 >
                   <span className={styles.accordionTriggerLeft}>
                     <span className={styles.workflowStepNum}>{st.step}</span>
@@ -558,16 +533,7 @@ export const MetricsSection: React.FC<MetricsSectionProps> = ({ onRequestService
                     }`}
                     aria-hidden="true"
                   />
-                  {active && (
-                    <span className={styles.workflowTabProgressTrack} aria-hidden="true">
-                      <span
-                        key={`mob-${st.id}-${isActivelyCycling ? 'run' : 'idle'}`}
-                        className={`${styles.workflowTabProgressFill} ${
-                          isActivelyCycling ? styles.workflowTabProgressRunning : ''
-                        }`}
-                      />
-                    </span>
-                  )}
+                  {active && workflowProgress}
                 </button>
 
                 <div
