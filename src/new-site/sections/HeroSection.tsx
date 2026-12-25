@@ -152,25 +152,27 @@ export const HeroSection: React.FC = () => {
       <div className={styles.heroOverlay} aria-hidden="true" />
 
       <div className={`hf-container ${styles.heroContainer}`}>
-        {/* Bottom-centered main headline, subtitle & Contact Sales CTA */}
+        {/* One row at the bottom: headline, subtitle & CTAs on the left, cinema logo on the right */}
         <div className={styles.contentStack}>
-          <h1 className={`hf-heading-xl ${styles.title}`} data-hero-item>
-            <span className={styles.titlePrimary}>AI CREATIVE PRODUCTION</span>
-            <span className={styles.titleSecondary}>BUILT FOR THE ENTERPRISE</span>
-          </h1>
+          <div className={styles.copy}>
+            <h1 className={`hf-heading-xl ${styles.title}`} data-hero-item>
+              <span className={styles.titlePrimary}>AI CREATIVE PRODUCTION</span>
+              <span className={styles.titleSecondary}>BUILT FOR THE ENTERPRISE</span>
+            </h1>
 
-          <p className={styles.subtitle} data-hero-item>
-            Every leading AI model in one secure workspace, so your teams deliver
-            campaign-ready video and imagery, on brand and under budget.
-          </p>
+            <p className={styles.subtitle} data-hero-item>
+              Every leading AI model in one secure workspace, so your teams deliver
+              campaign-ready video and imagery, on brand and under budget.
+            </p>
 
-          <div className={styles.ctaWrap} data-hero-item>
-            <a href="#enterprise-contact" className={styles.ctaButton}>
-              Contact Sales
-            </a>
-            <Link to="/blogs" className={styles.blogsButton} data-testid="hero-blogs-cta">
-              Blogs
-            </Link>
+            <div className={styles.ctaWrap} data-hero-item>
+              <a href="#enterprise-contact" className={styles.ctaButton}>
+                Contact Sales
+              </a>
+              <Link to="/blogs" className={styles.blogsButton} data-testid="hero-blogs-cta">
+                Blogs
+              </Link>
+            </div>
           </div>
 
           <div className={styles.cinemaStudioWrap} data-hero-item>
