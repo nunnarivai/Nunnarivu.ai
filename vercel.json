@@ -1,8 +1,49 @@
 {
+  "trailingSlash": false,
   "redirects": [
     {
       "source": "/careers/:old(story-writer|screenplay-writer|ai-film-director|ad-shoot-cinematographer|ai-video-artist|video-editor|audio-engineer)",
       "destination": "/careers",
+      "permanent": true
+    },
+    {
+      "source": "/enterprise",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/new-site",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/new-site/:path*",
+      "destination": "/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/new",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/new/:path*",
+      "destination": "/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/blog",
+      "destination": "/blogs",
+      "permanent": true
+    },
+    {
+      "source": "/blog/:path*",
+      "destination": "/blogs/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/work/:slug",
+      "destination": "/case-studies/:slug",
       "permanent": true
     }
   ],
@@ -16,7 +57,15 @@
       "destination": "/api/blog-feed?type=rss"
     },
     {
-      "source": "/((?!api|assets|_vercel|favicon|apple-touch-icon|android-chrome|site\\.webmanifest|robots\\.txt|sitemap\\.xml|llms\\.txt|llms-full\\.txt).*)",
+      "source": "/blogs/:slug",
+      "destination": "/app-shell.html"
+    },
+    {
+      "source": "/old-site",
+      "destination": "/app-shell.html"
+    },
+    {
+      "source": "/old-site/:path*",
       "destination": "/app-shell.html"
     }
   ],
@@ -27,6 +76,15 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/old-site/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
         }
       ]
     }

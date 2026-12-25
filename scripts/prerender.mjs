@@ -80,6 +80,18 @@ async function fetchPosts(env) {
   }
 }
 
+const sitemapUrl = ({ loc, lastmod, images = [], video: v }) =>
+  [
+    `  <url><loc>${esc(loc)}</loc>`,
+    lastmod && `<lastmod>${lastmod}</lastmod>`,
+    ...images.map((i) => `<image:image><image:loc>${esc(i)}</image:loc></image:image>`),
+    v &&
+      `<video:video><video:thumbnail_loc>${esc(v.thumbnail)}</video:thumbnail_loc><video:title>${esc(v.title)}</video:title><video:description>${esc(v.description)}</video:description><video:content_loc>${esc(v.url)}</video:content_loc><video:duration>${v.seconds}</video:duration><video:publication_date>${v.published}</video:publication_date></video:video>`,
+    '</url>',
+  ]
+    .filter(Boolean)
+    .join('')
+
 const blogFrame = (inner) =>
   `<div id="root"><main style="min-height:100vh;box-sizing:border-box;padding:48px clamp(20px,2vw,40px);background:#171122;color:#efe9fb;font:17px/1.65 Inter,system-ui,sans-serif"><div style="max-width:960px;margin:0 auto">${inner}</div></main></div>`
 
@@ -122,12 +134,31 @@ export async function prerender({ root, outDir, env }) {
     const body = app.renderPage(page.path)
     console.error = realError
     if (!body.includes('<h1')) throw new Error(`[prerender] ${page.path} rendered without an <h1>`)
-    const html = withHead(template, page, { extra })
+    // The hero logo is the largest picture on the first screen of the home page.
+    const preload =
+      page.path === '/'
+        ? '\n    <link rel="preload" as="image" href="/assets/new-site/enterprise/brand/nunnarivu-thirai-logo-dark-v2.webp" fetchpriority="high" />'
+        : ''
+    const html = withHead(template, page, { extra: extra + preload })
       .replace('<html lang="en">', '<html lang="en" class="new-site-active">')
       .replace('<body>', '<body class="new-site-active">')
       .replace(ROOT, () => `<div id="root" data-prerendered="main">${body}</div>`)
     await write(page.path, html)
   }
+
+  // Real 404 page: the host serves it with a 404 status for unknown addresses.
+  console.error = (...a) => (String(a[0]).includes('useLayoutEffect') ? undefined : realError(...a))
+  const notFound = app.renderPage('/page-not-found')
+  console.error = realError
+  await writeFile(
+    join(dist, '404.html'),
+    stripHead(template)
+      .replace(/\s*<meta name="robots"[^>]*>/, '')
+      .replace('</head>', () => `  <title>${esc(app.NOT_FOUND_META.title)}</title>\n    <meta name="robots" content="noindex" />${extra}\n  </head>`)
+      .replace('<html lang="en">', '<html lang="en" class="new-site-active">')
+      .replace('<body>', '<body class="new-site-active">')
+      .replace(ROOT, () => `<div id="root" data-prerendered="main">${notFound}</div>`)
+  )
 
   // Blog pages.
   const posts = await fetchPosts(env)
@@ -159,15 +190,15 @@ export async function prerender({ root, outDir, env }) {
 
   // Discovery files.
   const urls = [
-    ...app.PAGES.map((p) => ({ loc: p.canonical })),
+    ...app.PAGES.map((p) => ({ loc: p.canonical, lastmod: p.lastmod, images: p.images, video: p.video })),
     { loc: app.BLOG_META.canonical },
   ]
   // Blog posts live in /sitemap-blogs.xml, which api/blog-feed.js builds on request,
   // so newly published posts are listed without a redeploy.
   await writeFile(
     join(dist, 'sitemap-pages.xml'),
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
-      .map((u) => `  <url><loc>${esc(u.loc)}</loc></url>`)
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">\n${urls
+      .map(sitemapUrl)
       .join('\n')}\n</urlset>\n`
   )
   await writeFile(

@@ -146,7 +146,8 @@ export const HeroSection: React.FC = () => {
         preload="auto"
         aria-hidden="true"
       >
-        <source src="/assets/videos/Nunnarivu_Full_Film.mp4" type="video/mp4" />
+        <source src="/assets/videos/hero-film-720-v1.mp4" type="video/mp4" media="(max-width: 767px)" />
+        <source src="/assets/videos/hero-film-1080-v1.mp4" type="video/mp4" />
       </video>
 
       <div className={styles.heroOverlay} aria-hidden="true" />
@@ -194,10 +195,11 @@ export const HeroSection: React.FC = () => {
               </span>
               <span className={styles.cinemaLogoStage}>
                 <img
-                  src="/assets/new-site/enterprise/brand/nunnarivu-thirai-logo-dark-v1.webp"
+                  src="/assets/new-site/enterprise/brand/nunnarivu-thirai-logo-dark-v2.webp"
                   alt="Nunnarivu Thirai (Nunnarivu Cinemas)"
                   className={styles.cinemaStudioLogo}
                   loading="eager"
+                  fetchPriority="high"
                 />
               </span>
             </a>

@@ -803,19 +803,19 @@ export const PORTFOLIO_CASE_STUDIES: PortfolioCaseStudy[] = [
       },
       {
         type: 'image',
-        src: '/assets/images/Concept.jpeg',
+        src: '/assets/new-site/enterprise/images/concept-v1.webp',
         alt: 'Concept storyboard wall in sunlit studio',
         caption: '01 · Concept — Visual moodboard wall',
       },
       {
         type: 'image',
-        src: '/assets/images/Generative world.jpeg',
+        src: '/assets/new-site/enterprise/images/generative-world-v1.webp',
         alt: 'Monumental brutalist dam environment',
         caption: '03 · Generative World — Architectural scale & mist',
       },
       {
         type: 'image',
-        src: '/assets/images/Final frame.jpeg',
+        src: '/assets/new-site/enterprise/images/final-frame-v1.webp',
         alt: 'Final color-graded CinemaScope frame',
         caption: '06 · Final Frame — Finished theatrical grade',
       },

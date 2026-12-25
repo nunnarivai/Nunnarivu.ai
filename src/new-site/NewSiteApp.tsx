@@ -19,6 +19,7 @@ import { AcademyPage } from './pages/AcademyPage';
 import { AboutPage } from './pages/AboutPage';
 import { CareerRolePage } from './pages/CareerRolePage';
 import { CareersPage } from './pages/CareersPage';
+import { NotFoundPage, ServicePage, ServicesPage } from './pages/ServicesPage';
 import type { ShowcaseCategoryId, ContactServiceOption } from './data/enterpriseData';
 
 interface EnterpriseLandingPageProps {
@@ -84,10 +85,7 @@ const EnterpriseLandingPage: React.FC<EnterpriseLandingPageProps> = ({
       </main>
 
       {/* PHASE 9 — SIMPLIFIED NUNNARIVU FOOTER */}
-      <MegaFooter
-        onSelectShowcaseCategory={setActiveCategory}
-        onRequestService={handleRequestService}
-      />
+      <MegaFooter />
     </>
   );
 };
@@ -187,7 +185,9 @@ export const NewSiteApp: React.FC = () => {
         <Route path="careers" element={<CareersPage />} />
         <Route path="careers/:roleId" element={<CareerRolePage />} />
         <Route path="about" element={<AboutPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="services" element={<ServicesPage />} />
+        <Route path="services/:slug" element={<ServicePage onSelectService={setPreselectedService} />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </div>
   );

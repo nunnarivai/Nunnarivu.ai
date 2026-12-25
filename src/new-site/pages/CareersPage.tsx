@@ -7,7 +7,7 @@ import { MegaFooter } from '../sections/MegaFooter';
 import { applyLinks, CAREER_GROUPS, JOB_TERMS, type CareerRole } from '../data/careersData';
 import styles from './CareersPage.module.css';
 
-const HERO_IMAGE = '/assets/images/AI Business Solutions.jpeg';
+const HERO_IMAGE = '/assets/new-site/enterprise/images/ai-business-solutions-v1.webp';
 
 export const ApplyLinks: React.FC<{ role: string }> = ({ role }) => {
   const links = applyLinks(role);

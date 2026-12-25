@@ -354,7 +354,7 @@ export const AcademyCosmicUniverse: React.FC<AcademyCosmicUniverseProps> = ({
           src="/assets/new-site/enterprise/academy/cosmic-nebula-backdrop.webp"
           alt=""
           className={styles.cosmicNebulaImg}
-          loading="eager"
+          loading="lazy"
         />
         <div className={styles.cosmicNebulaDrift} />
       </div>
@@ -373,7 +373,7 @@ export const AcademyCosmicUniverse: React.FC<AcademyCosmicUniverseProps> = ({
             src="/assets/new-site/enterprise/academy/cosmic-spiral-galaxy.webp"
             alt=""
             className={styles.galaxySpinImg}
-            loading="eager"
+            loading="lazy"
           />
           <span className={styles.galaxyCorePulse} />
         </div>

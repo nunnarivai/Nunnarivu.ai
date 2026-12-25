@@ -13,6 +13,7 @@ import {
 import { PORTFOLIO_CASE_STUDIES } from '../new-site/data/portfolioData';
 import { ACADEMY_TRACKS } from '../new-site/data/academyData';
 import { CAREER_GROUPS, CAREER_ROLES, JOB_TERMS, type CareerRole } from '../new-site/data/careersData';
+import { SERVICE_PAGES, type ServicePageData } from '../new-site/data/servicesData';
 import { ABOUT_FOUNDER } from '../new-site/data/aboutData';
 
 export const SITE_URL = 'https://www.nunnarivu.ai';
@@ -31,6 +32,49 @@ export const HOME_META = {
   canonical: `${SITE_URL}/`,
   ogImage: OG_COVER,
 };
+
+export const SERVICES_META = {
+  title: 'AI Services: Video, Images, Voice & Automation | Nunnarivu.ai',
+  description:
+    'AI video, image, voice and film production, plus AI automation and custom software for companies. See each service, how it works and examples of our work.',
+  canonical: `${SITE_URL}/services`,
+  ogImage: OG_COVER,
+};
+
+export const serviceMeta = (s: ServicePageData) => ({
+  title: s.metaTitle,
+  description: s.metaDescription,
+  canonical: `${SITE_URL}/services/${s.slug}`,
+  ogImage: `${SITE_URL}${s.image}`,
+});
+
+export const NOT_FOUND_META = {
+  title: 'Page not found | Nunnarivu.ai',
+  description: 'This page does not exist or has moved.',
+};
+
+/** Last date the page content or markup really changed. Update it with the content. */
+const CONTENT_UPDATED = '2026-12-25';
+
+/** Films went live on the site on this date. */
+const VIDEO_PUBLISHED = '2026-12-04T16:05:37+05:30';
+
+/** Real running time in seconds of each case study film (from the files). */
+const VIDEO_SECONDS: Record<string, number> = {
+  'chola-maritime-heritage-film': 117,
+  'luxury-jewelry-editorial-fashion': 30,
+  'bizznet-commercial-ad': 41,
+  'sk-super-tmt-exam-film': 14,
+  'historical-courtyard-martial-arts': 20,
+  'chennai-cricket-storytelling': 114,
+  'mahabharata-ai-prompt-engineering': 49,
+  'student-mentorship-innovation': 8,
+  'agriculture-drone-heritage': 21,
+  'nunnarivu-original-ai-short-film': 128,
+};
+
+const absolute = (path: string) => encodeURI(`${SITE_URL}${path}`);
+const isoDuration = (s: number) => `PT${s >= 60 ? `${Math.floor(s / 60)}M` : ''}${s % 60}S`;
 
 export const ABOUT_META = {
   title: 'About Nunnarivu.ai | AI Films, Automation & Training',
@@ -101,8 +145,9 @@ const organization = {
     {
       '@type': 'PostalAddress',
       streetAddress: '2nd Floor, Oorvasi Theatre Complex, Annasilai, Chinthamani',
-      addressLocality: 'Thiruchi',
+      addressLocality: 'Tiruchirappalli',
       addressRegion: 'Tamil Nadu',
+      postalCode: '620002',
       addressCountry: 'IN',
     },
     {
@@ -120,7 +165,8 @@ const organization = {
   ),
   knowsAbout: [
     'AI video generation',
-    'Generative cinema',
+    'AI film production',
+    'AI image generation',
     'AI voice generation',
     'Enterprise AI automation',
     'Prompt engineering',
@@ -163,10 +209,13 @@ export interface PrerenderPage {
   canonical: string;
   ogImage: string;
   jsonLd: object;
+  lastmod?: string;
+  images?: string[];
+  video?: { title: string; description: string; thumbnail: string; url: string; seconds: number; published: string };
 }
 
 /** Pages rendered to static HTML at build time from the React app itself. */
-export const PAGES: PrerenderPage[] = [
+const RAW_PAGES: PrerenderPage[] = [
   {
     path: '/',
     ...HOME_META,
@@ -181,6 +230,59 @@ export const PAGES: PrerenderPage[] = [
       })),
     }),
   },
+  {
+    path: '/services',
+    ...SERVICES_META,
+    jsonLd: graph(organization, website, crumbs(['Services', '/services']), {
+      '@type': 'ItemList',
+      name: 'Nunnarivu.ai services',
+      itemListElement: SERVICE_PAGES.map((s, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: s.name,
+        url: `${SITE_URL}/services/${s.slug}`,
+      })),
+    }),
+  },
+  ...SERVICE_PAGES.map((s) => {
+    const meta = serviceMeta(s);
+    return {
+      path: `/services/${s.slug}`,
+      ...meta,
+      jsonLd: graph(
+        organization,
+        website,
+        crumbs(['Services', '/services'], [s.name, `/services/${s.slug}`]),
+        {
+          '@type': 'Service',
+          '@id': `${meta.canonical}#service`,
+          name: s.name,
+          serviceType: s.contactService,
+          description: s.answer,
+          url: meta.canonical,
+          image: meta.ogImage,
+          provider: { '@id': ORG_ID },
+          hasOfferCatalog: {
+            '@type': 'OfferCatalog',
+            name: `${s.name} deliverables`,
+            itemListElement: s.deliverables.map((name) => ({
+              '@type': 'Offer',
+              itemOffered: { '@type': 'Service', name },
+            })),
+          },
+        },
+        {
+          '@type': 'FAQPage',
+          '@id': `${meta.canonical}#faq`,
+          mainEntity: s.faqs.map((f) => ({
+            '@type': 'Question',
+            name: f.question,
+            acceptedAnswer: { '@type': 'Answer', text: f.answer },
+          })),
+        }
+      ),
+    };
+  }),
   {
     path: '/about',
     ...ABOUT_META,
@@ -265,8 +367,22 @@ export const PAGES: PrerenderPage[] = [
   },
   ...PORTFOLIO_CASE_STUDIES.map((c) => {
     const path = `/case-studies/${c.slug}`;
+    const seconds = VIDEO_SECONDS[c.slug];
+    const video =
+      c.heroVideo && seconds
+        ? {
+            title: c.title,
+            description: c.summary,
+            thumbnail: absolute(c.heroImage),
+            url: absolute(c.heroVideo),
+            seconds,
+            published: VIDEO_PUBLISHED,
+          }
+        : undefined;
     return {
       path,
+      video,
+      images: [...new Set([c.heroImage, ...c.gallery.filter((g) => g.type === 'image').map((g) => g.src)])].map(absolute),
       title: c.seoTitle,
       description: c.seoDescription,
       canonical: `${SITE_URL}${path}`,
@@ -283,10 +399,26 @@ export const PAGES: PrerenderPage[] = [
         url: `${SITE_URL}${path}`,
         creator: { '@id': ORG_ID },
         mainEntityOfPage: `${SITE_URL}${path}`,
-      }),
+      }, ...(video
+        ? [
+            {
+              '@type': 'VideoObject',
+              '@id': `${SITE_URL}${path}#video`,
+              name: video.title,
+              description: video.description,
+              thumbnailUrl: [video.thumbnail],
+              uploadDate: video.published,
+              duration: isoDuration(video.seconds),
+              contentUrl: video.url,
+              publisher: { '@id': ORG_ID },
+            },
+          ]
+        : [])),
     };
   }),
 ];
+
+export const PAGES: PrerenderPage[] = RAW_PAGES.map((p) => ({ lastmod: CONTENT_UPDATED, ...p }));
 
 export interface BlogPost {
   slug: string;
@@ -338,7 +470,7 @@ export function buildLlms(posts: BlogPost[]) {
     `- Enquiry form: ${SITE_URL}/#enterprise-contact (required: first name, last name, company name, business email, interested service, message)`,
     `- Email: ${email} or ${secondaryEmail}`,
     `- WhatsApp: ${social.whatsapp}`,
-    '- India office: 2nd Floor, Oorvasi Theatre Complex, Annasilai, Chinthamani, Thiruchi, Tamil Nadu',
+    '- India office: 2nd Floor, Oorvasi Theatre Complex, Annasilai, Chinthamani, Thiruchi (Trichy, Tiruchirappalli), Tamil Nadu',
     '- UK office: Withington Works, Burton Road, Withington, Manchester M20 3EB',
     '',
   ];
@@ -351,6 +483,7 @@ export function buildLlms(posts: BlogPost[]) {
     '## Main pages',
     '',
     link('Home', '/', 'Services, workflow, security practices, FAQ and enquiry form'),
+    link('Services', '/services', SERVICES_META.description),
     link('About', '/about', ABOUT_META.description),
     link('Careers', '/careers', CAREERS_META.description),
     link('Academy', '/academy', ACADEMY_META.description),
@@ -360,7 +493,8 @@ export function buildLlms(posts: BlogPost[]) {
     '',
     '## Services',
     '',
-    ...services.map((s) => `- ${s}`),
+    ...SERVICE_PAGES.map((s) => link(s.name, `/services/${s.slug}`, s.metaDescription)),
+    link('AI Training', '/academy', ACADEMY_META.description),
     '',
     '## Case studies',
     '',
@@ -376,7 +510,17 @@ export function buildLlms(posts: BlogPost[]) {
     '',
     '## Services',
     '',
-    ...services.map((s) => `- ${s}`),
+    ...SERVICE_PAGES.flatMap((s) => [
+      `### ${s.name}`,
+      '',
+      `${SITE_URL}/services/${s.slug}`,
+      '',
+      s.answer,
+      '',
+      ...s.deliverables.map((d) => `- ${d}`),
+      '',
+      ...s.faqs.flatMap((f) => [`Q: ${f.question}`, `A: ${f.answer}`, '']),
+    ]),
     '',
     '## Frequently asked questions',
     '',

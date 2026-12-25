@@ -766,7 +766,7 @@ export const ENTERPRISE_FAQS: FaqItem[] = [
     topic: 'Overview',
     question: 'Where is Nunnarivu.ai located?',
     answer:
-      'Nunnarivu.ai has two offices: one in Thiruchi, Tamil Nadu, India (2nd Floor, Oorvasi Theatre Complex, Annasilai, Chinthamani) and one in Manchester, United Kingdom (Withington Works, Burton Road, Withington, M20 3EB).',
+      'Nunnarivu.ai has two offices: one in Thiruchi, also called Trichy or Tiruchirappalli, in Tamil Nadu, India (2nd Floor, Oorvasi Theatre Complex, Annasilai, Chinthamani) and one in Manchester, United Kingdom (Withington Works, Burton Road, Withington, M20 3EB).',
   },
   {
     id: 'what-is-nunnarivu',

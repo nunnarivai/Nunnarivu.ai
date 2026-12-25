@@ -7,9 +7,8 @@ import {
   VERIFIED_SOCIAL_LINKS,
   NUNNARIVU_OFFICE_ADDRESS_LINES,
   BODHI_MULTIVERSE_URL,
-  type ShowcaseCategoryId,
-  type ContactServiceOption,
 } from '../data/enterpriseData';
+import { SERVICE_PAGES } from '../data/servicesData';
 import styles from './MegaFooter.module.css';
 
 declare global {
@@ -22,8 +21,6 @@ declare global {
 
 interface MegaFooterProps {
   variant?: 'enterprise' | 'blog';
-  onSelectShowcaseCategory?: (category: ShowcaseCategoryId) => void;
-  onRequestService?: (service: ContactServiceOption) => void;
 }
 
 /** Let the browser handle new-tab / new-window clicks. */
@@ -32,8 +29,6 @@ const opensElsewhere = (e: React.MouseEvent) =>
 
 export const MegaFooter: React.FC<MegaFooterProps> = ({
   variant = 'enterprise',
-  onSelectShowcaseCategory,
-  onRequestService,
 }) => {
   const isBlogVariant = variant === 'blog';
   const navigate = useNavigate();
@@ -51,20 +46,6 @@ export const MegaFooter: React.FC<MegaFooterProps> = ({
       document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
     } else {
       navigate(`/#${sectionId}`);
-    }
-  };
-
-  const handleEnterpriseLink = () => {
-    if (onRequestService && isLanding) onRequestService('Enterprise AI Solutions');
-    else scrollToSection('enterprise-contact');
-  };
-
-  const handleServiceLink = (categoryId: ShowcaseCategoryId) => {
-    if (onSelectShowcaseCategory && isLanding) {
-      onSelectShowcaseCategory(categoryId);
-      document.getElementById('creative-showcase')?.scrollIntoView({ behavior: 'smooth' });
-    } else {
-      navigate('/#creative-showcase');
     }
   };
 
@@ -147,15 +128,7 @@ export const MegaFooter: React.FC<MegaFooterProps> = ({
                       </Link>
                     </li>
                     <li>
-                      <Link
-                        to="/#creative-showcase"
-                        className={styles.footerLink}
-                        onClick={(e: React.MouseEvent) => {
-                          if (opensElsewhere(e)) return;
-                          e.preventDefault();
-                          scrollToSection('creative-showcase');
-                        }}
-                      >
+                      <Link to="/services" className={styles.footerLink}>
                         Our Services
                       </Link>
                     </li>
@@ -215,71 +188,13 @@ export const MegaFooter: React.FC<MegaFooterProps> = ({
                 <nav className={styles.column} aria-label="Services">
                   <h3 className={styles.colHeading}>Services</h3>
                   <ul className={styles.linkList}>
-                    <li>
-                      <Link
-                        to="/#creative-showcase"
-                        className={styles.footerLink}
-                        onClick={(e: React.MouseEvent) => {
-                          if (opensElsewhere(e)) return;
-                          e.preventDefault();
-                          handleServiceLink('video-generation');
-                        }}
-                      >
-                        AI Video
-                      </Link>
-                    </li>
-                    <li>
-                      <Link
-                        to="/#creative-showcase"
-                        className={styles.footerLink}
-                        onClick={(e: React.MouseEvent) => {
-                          if (opensElsewhere(e)) return;
-                          e.preventDefault();
-                          handleServiceLink('image-generation');
-                        }}
-                      >
-                        AI Image
-                      </Link>
-                    </li>
-                    <li>
-                      <Link
-                        to="/#creative-showcase"
-                        className={styles.footerLink}
-                        onClick={(e: React.MouseEvent) => {
-                          if (opensElsewhere(e)) return;
-                          e.preventDefault();
-                          handleServiceLink('voice-generation');
-                        }}
-                      >
-                        AI Voice
-                      </Link>
-                    </li>
-                    <li>
-                      <Link
-                        to="/#creative-showcase"
-                        className={styles.footerLink}
-                        onClick={(e: React.MouseEvent) => {
-                          if (opensElsewhere(e)) return;
-                          e.preventDefault();
-                          handleServiceLink('movie-creation');
-                        }}
-                      >
-                        AI Movie Creation
-                      </Link>
-                    </li>
-                    <li>
-                      <Link
-                        to="/#enterprise-contact"
-                        className={styles.footerLink}
-                        onClick={(e: React.MouseEvent) => {
-                          if (opensElsewhere(e)) return;
-                          e.preventDefault();
-                          handleEnterpriseLink();
-                        }}
-                      >
-                        Enterprise AI Solutions
-                      </Link>
-                    </li>
+                    {SERVICE_PAGES.map((service) => (
+                      <li key={service.slug}>
+                        <Link to={`/services/${service.slug}`} className={styles.footerLink}>
+                          {service.name}
+                        </Link>
+                      </li>
+                    ))}
                   </ul>
                 </nav>
               </>
@@ -316,7 +231,7 @@ export const MegaFooter: React.FC<MegaFooterProps> = ({
               title="Visit Bodhi Multiverse"
             >
               <img
-                src="/assets/new-site/enterprise/brand/bodhi-multiverse-logo.png"
+                src="/assets/new-site/enterprise/brand/bodhi-multiverse-logo-v2.webp"
                 alt="Bodhi Multiverse"
                 className={styles.bodhiLogo}
                 width={148}

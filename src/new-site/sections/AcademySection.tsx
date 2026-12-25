@@ -147,7 +147,7 @@ export const AcademySection: React.FC = () => {
                 src="/assets/new-site/enterprise/academy/krishna-arjuna-promo-tight.webp"
                 alt="Full-colour photorealistic Arjuna kneeling with folded hands before standing Krishna"
                 className={styles.charactersImg}
-                loading="eager"
+                loading="lazy"
               />
             </div>
 
@@ -192,7 +192,7 @@ export const AcademySection: React.FC = () => {
                             ? { objectPosition: track.imagePosition }
                             : undefined
                         }
-                        loading="eager"
+                        loading="lazy"
                       />
                       <div className={styles.glimpseVignette} aria-hidden="true" />
                       {/* Sequential Golden Border & Surface Light Reflection */}

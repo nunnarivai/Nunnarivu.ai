@@ -213,7 +213,7 @@ export const SecuritySection: React.FC<SecuritySectionProps> = ({ onRequestServi
                 <div className={styles.lessonRows}>
                   <div className={styles.lessonItem}>
                     <img
-                      src="/assets/images/Concept.jpeg"
+                      src="/assets/new-site/enterprise/images/concept-v1.webp"
                       alt="Concept to final frame training track"
                       className={styles.lessonImgThumb}
                       loading="lazy"
@@ -227,7 +227,7 @@ export const SecuritySection: React.FC<SecuritySectionProps> = ({ onRequestServi
                   </div>
                   <div className={styles.lessonItem}>
                     <img
-                      src="/assets/images/Generative AI Media.jpeg"
+                      src="/assets/new-site/enterprise/images/generative-ai-media-v1.webp"
                       alt="Campaign production studio track"
                       className={styles.lessonImgThumb}
                       loading="lazy"
@@ -241,7 +241,7 @@ export const SecuritySection: React.FC<SecuritySectionProps> = ({ onRequestServi
                   </div>
                   <div className={styles.lessonItem}>
                     <img
-                      src="/assets/images/Flagship Products.jpeg"
+                      src="/assets/new-site/enterprise/images/flagship-products-v1.webp"
                       alt="Business automation operations track"
                       className={styles.lessonImgThumb}
                       loading="lazy"

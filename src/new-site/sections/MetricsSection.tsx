@@ -34,7 +34,7 @@ const DiscoverBriefBoard: React.FC = () => (
         src="/assets/new-site/enterprise/media-v2/images/discover-01-client-discussion-v3.webp"
         alt="Four Nunnarivu.ai team members with laptops around a conference table, with the Nunnarivu.ai logo on the screen"
         className={styles.dbImg}
-        loading="eager"
+        loading="lazy"
       />
       <figcaption className={styles.dbBadge}>01 · Client Discovery</figcaption>
     </figure>
@@ -45,7 +45,7 @@ const DiscoverBriefBoard: React.FC = () => (
           src="/assets/new-site/enterprise/media-v2/images/discover-02-concept-script-v3.webp"
           alt="Studio desk with a marked-up screenplay page, pencil storyboard sheets and a Nunnarivu.ai clapperboard"
           className={styles.dbImg}
-          loading="eager"
+          loading="lazy"
         />
         <figcaption className={styles.dbBadge}>02 · Concept &amp; Script</figcaption>
       </figure>
@@ -55,7 +55,7 @@ const DiscoverBriefBoard: React.FC = () => (
           src="/assets/new-site/enterprise/media-v2/images/discover-03-creative-direction-v3.webp"
           alt="Editing studio with a warrior film scene on the main screen and the edit timeline on the side monitors"
           className={styles.dbImg}
-          loading="eager"
+          loading="lazy"
         />
         <figcaption className={styles.dbBadge}>03 · Creative Direction</figcaption>
       </figure>
@@ -117,7 +117,7 @@ const CharactersWorldBoard: React.FC = () => (
         src="/assets/new-site/enterprise/media-v2/images/img-warrior-turnaround-v2.webp"
         alt="Complete full-body and portrait turnaround sheet of the rugged martial arts mentor"
         className={styles.cwImg}
-        loading="eager"
+        loading="lazy"
       />
       <figcaption className={styles.cwBadge}>Character Turnaround</figcaption>
     </figure>
@@ -129,7 +129,7 @@ const CharactersWorldBoard: React.FC = () => (
             src="/assets/new-site/enterprise/media-v2/images/img-temple-courtyard-v2.webp"
             alt="Sunlit pillared South Indian stone courtyard world environment"
             className={styles.cwImg}
-            loading="eager"
+            loading="lazy"
           />
           <figcaption className={styles.cwBadge}>World Environment</figcaption>
         </figure>
@@ -139,7 +139,7 @@ const CharactersWorldBoard: React.FC = () => (
             src="/assets/new-site/enterprise/media-v2/images/img-wooden-dummy-v2.webp"
             alt="Complete rustic Wing Chun wooden training dummy prop study"
             className={styles.cwImg}
-            loading="eager"
+            loading="lazy"
           />
           <figcaption className={styles.cwBadge}>Hero Prop</figcaption>
         </figure>
@@ -151,7 +151,7 @@ const CharactersWorldBoard: React.FC = () => (
             src="/assets/new-site/enterprise/media-v2/images/img-courtyard-boy-v2.webp"
             alt="Complete young protagonist character study showing face, full body, hands, and feet"
             className={styles.cwImg}
-            loading="eager"
+            loading="lazy"
           />
           <figcaption className={styles.cwBadge}>Young Protagonist</figcaption>
         </figure>
@@ -161,7 +161,7 @@ const CharactersWorldBoard: React.FC = () => (
             src="/assets/new-site/enterprise/media-v2/images/img-three-trainees-v2.webp"
             alt="Complete ensemble turnaround of three young trainees in rustic martial arts attire"
             className={styles.cwImg}
-            loading="eager"
+            loading="lazy"
           />
           <figcaption className={styles.cwBadge}>Cast &amp; Wardrobe Continuity</figcaption>
         </figure>
@@ -487,7 +487,7 @@ export const MetricsSection: React.FC<MetricsSectionProps> = ({ onRequestService
                     className={`${styles.workflowPreviewImg} ${
                       isVisible ? styles.workflowPreviewImgActive : ''
                     }`}
-                    loading={idx === 0 ? 'eager' : 'lazy'}
+                    loading="lazy"
                   />
                 );
               })}
@@ -584,7 +584,7 @@ export const MetricsSection: React.FC<MetricsSectionProps> = ({ onRequestService
                             src={st.imageSrc}
                             alt={st.imageAlt}
                             className={styles.accordionPreviewImg}
-                            loading={idx === 0 ? 'eager' : 'lazy'}
+                            loading="lazy"
                           />
                         )}
                       </div>

@@ -818,7 +818,7 @@ export const StudioShowcaseSection: React.FC<StudioShowcaseSectionProps> = ({
                               : ''
                           }`}
                           style={ctrl.filterCss ? { filter: ctrl.filterCss } : undefined}
-                          loading="eager"
+                          loading="lazy"
                         />
                       );
                     })}
@@ -843,7 +843,7 @@ export const StudioShowcaseSection: React.FC<StudioShowcaseSectionProps> = ({
                               ? styles.cinemaLayerBase
                               : ''
                           }`}
-                          loading="eager"
+                          loading="lazy"
                         />
                       );
                     })}
@@ -981,7 +981,7 @@ export const StudioShowcaseSection: React.FC<StudioShowcaseSectionProps> = ({
                             src={shot.posterSrc}
                             alt={shot.technique}
                             className={styles.cameraGridPoster}
-                            loading="eager"
+                            loading="lazy"
                           />
                           <video
                             ref={(el) => {
@@ -1215,7 +1215,7 @@ export const StudioShowcaseSection: React.FC<StudioShowcaseSectionProps> = ({
                     src={activeChar.src}
                     alt={activeChar.label}
                     className={`${styles.panelImgContain} ${styles.studioMediaFade}`}
-                    loading="eager"
+                    loading="lazy"
                   />
                 )}
               </div>
@@ -1446,7 +1446,7 @@ export const StudioShowcaseSection: React.FC<StudioShowcaseSectionProps> = ({
                     alt={`${activeMktVisual.label} in ${activeFormat.label}`}
                     className={`${styles.formatForegroundImg} ${styles.studioMediaFade}`}
                     data-testid="marketing-preview-img"
-                    loading="eager"
+                    loading="lazy"
                   />
                   <span className={styles.formatBadge}>
                     {activeMktVisual.label} · {activeFormat.label}

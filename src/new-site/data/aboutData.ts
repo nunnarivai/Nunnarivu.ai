@@ -2,17 +2,17 @@
 export const ABOUT_DIVISIONS = [
   {
     title: 'AI Business Solutions',
-    image: '/assets/images/AI Business Solutions.jpeg',
+    image: '/assets/new-site/enterprise/images/ai-business-solutions-v1.webp',
     text: 'AI strategy, automation, enterprise integration and AI agents that work with the CRM, documents and support systems you already run.',
   },
   {
     title: 'Generative AI Media',
-    image: '/assets/images/Generative AI Media.jpeg',
+    image: '/assets/new-site/enterprise/images/generative-ai-media-v1.webp',
     text: 'Films, advertising, product films, voice and campaign imagery, directed by people and produced with generative AI.',
   },
   {
     title: 'Flagship Products',
-    image: '/assets/images/Flagship Products.jpeg',
+    image: '/assets/new-site/enterprise/images/flagship-products-v1.webp',
     text: 'Our own AI software and platforms, built for businesses that want operations to run with less manual work.',
   },
 ] as const;
