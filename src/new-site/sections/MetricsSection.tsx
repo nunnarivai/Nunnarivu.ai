@@ -31,8 +31,8 @@ const DiscoverBriefBoard: React.FC = () => (
   >
     <figure className={`${styles.dbTile} ${styles.dbTileLead}`}>
       <img
-        src="/assets/new-site/enterprise/media-v2/images/discover-01-client-discussion-v2.webp"
-        alt="Nunnarivu.ai team members collaborating with laptops around a conference table in the studio workspace"
+        src="/assets/new-site/enterprise/media-v2/images/discover-01-client-discussion-v3.webp"
+        alt="Four Nunnarivu.ai team members with laptops around a conference table, with the Nunnarivu.ai logo on the screen"
         className={styles.dbImg}
         loading="eager"
       />
