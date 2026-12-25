@@ -156,6 +156,8 @@ export const SecuritySection: React.FC<SecuritySectionProps> = ({ onRequestServi
                 className={`${styles.cardImage} ${styles.supportTeamImg}`}
                 loading="lazy"
               />
+            </div>
+            <div className={styles.supportFooter}>
               <span className={styles.managerBadge}>Nunnarivu Specialist Team</span>
 
               <button
