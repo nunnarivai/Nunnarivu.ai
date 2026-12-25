@@ -42,8 +42,8 @@ const DiscoverBriefBoard: React.FC = () => (
     <div className={styles.dbRightCol}>
       <figure className={`${styles.dbTile} ${styles.dbTileSecondary}`}>
         <img
-          src="/assets/new-site/enterprise/media-v2/images/discover-02-concept-script-v1.webp"
-          alt="Creative desk featuring screenplay pages, hand-drawn storyboard frames, and AI-assisted shot blocking"
+          src="/assets/new-site/enterprise/media-v2/images/discover-02-concept-script-v2.webp"
+          alt="Hands sketching a shot on a printed storyboard sheet with camera notes for each shot"
           className={styles.dbImg}
           loading="eager"
         />
@@ -52,8 +52,8 @@ const DiscoverBriefBoard: React.FC = () => (
 
       <figure className={`${styles.dbTile} ${styles.dbTileSecondary}`}>
         <img
-          src="/assets/new-site/enterprise/media-v2/images/discover-03-creative-direction-v1.webp"
-          alt="Studio reference display showing a digital creative mood board, colour palette swatches, and aspect-ratio shot planning"
+          src="/assets/new-site/enterprise/media-v2/images/discover-03-creative-direction-v2.webp"
+          alt="Film editor grading footage on a large monitor with a second screen showing colour scopes"
           className={styles.dbImg}
           loading="eager"
         />
