@@ -172,6 +172,9 @@ export const HeroSection: React.FC = () => {
               <Link to="/blogs" className={styles.blogsButton} data-testid="hero-blogs-cta">
                 Blogs
               </Link>
+              <Link to="/careers" className={styles.blogsButton} data-testid="hero-careers-cta">
+                Careers
+              </Link>
             </div>
           </div>
 

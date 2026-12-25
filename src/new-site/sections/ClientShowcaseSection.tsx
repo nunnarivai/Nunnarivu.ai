@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { PORTFOLIO_CASE_STUDIES } from '../data/portfolioData';
 import { useScrollReveal } from '../hooks/useScrollReveal';
 import { useReducedMotion } from '../hooks/useReducedMotion';
@@ -9,7 +9,9 @@ import styles from './ClientShowcaseSection.module.css';
 const FILMS = PORTFOLIO_CASE_STUDIES;
 const COUNT = FILMS.length;
 const STEP = 360 / COUNT;
-const AUTO_MS = 5200;
+/** Each film holds the front for this long, then the ring moves on by itself. */
+const AUTO_MS = 12000;
+const TRAVEL_MS = 2400;
 
 const wrap = (n: number) => ((n % COUNT) + COUNT) % COUNT;
 /** Shortest signed distance, in cards, from position `pos` to card `i`. */
@@ -96,7 +98,6 @@ export const ClientShowcaseSection: React.FC = () => {
 
   const [active, setActive] = useState(0);
   const [inView, setInView] = useState(false);
-  const [autoOn, setAutoOn] = useState(true);
   const [playing, setPlaying] = useState(-1);
   const [previews, setPreviews] = useState(false);
 
@@ -112,7 +113,6 @@ export const ClientShowcaseSection: React.FC = () => {
     startPos: 0,
     lastX: 0,
     lastT: 0,
-    hover: false,
     focus: false,
     lastInput: 0,
     tiltX: 0,
@@ -121,6 +121,8 @@ export const ClientShowcaseSection: React.FC = () => {
     aimY: 0,
     scroll: 0,
     active: 0,
+    /** The automatic change in progress: when it began and from which film */
+    travel: null as { start: number; from: number } | null,
   }).current;
 
   useEffect(() => {
@@ -132,6 +134,7 @@ export const ClientShowcaseSection: React.FC = () => {
       const from = Math.round(m.target);
       m.target = from + offsetTo(index, from);
       m.velocity = 0;
+      m.travel = null;
       m.lastInput = performance.now();
     },
     [m]
@@ -141,6 +144,7 @@ export const ClientShowcaseSection: React.FC = () => {
     (dir: -1 | 1) => {
       m.target = Math.round(m.target) + dir;
       m.velocity = 0;
+      m.travel = null;
       m.lastInput = performance.now();
     },
     [m]
@@ -184,14 +188,27 @@ export const ClientShowcaseSection: React.FC = () => {
             m.target = Math.round(m.target);
           }
         } else if (
-          autoOn &&
+          !m.travel &&
           !reducedMotion &&
-          !m.hover &&
           !m.focus &&
           !document.hidden &&
           now - m.lastInput > AUTO_MS
         ) {
-          m.target = Math.round(m.target) + 1;
+          m.travel = { start: now, from: Math.round(m.target) };
+        }
+      }
+      // Automatic change: the camera pulls back and rises, the ring glides to the
+      // next film, and the camera pushes in again
+      let lift = 0;
+      if (m.travel) {
+        const p = Math.min(1, (now - m.travel.start) / TRAVEL_MS);
+        const eased = p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2;
+        m.target = m.travel.from + eased;
+        m.pos = m.target;
+        lift = Math.sin(p * Math.PI) ** 2;
+        if (p === 1) {
+          m.travel = null;
+          m.target = Math.round(m.target);
           m.lastInput = now;
         }
       }
@@ -211,8 +228,8 @@ export const ClientShowcaseSection: React.FC = () => {
 
       const shown = m.pos - m.scroll;
       if (cameraRef.current) {
-        const pitch = -8 + m.tiltX - Math.abs(m.scroll) * 5;
-        cameraRef.current.style.transform = `rotateX(${pitch.toFixed(2)}deg) rotateY(${m.tiltY.toFixed(2)}deg)`;
+        const pitch = -8 + m.tiltX - Math.abs(m.scroll) * 5 - lift * 7;
+        cameraRef.current.style.transform = `translateZ(calc(var(--card-w) * ${(-lift * 0.85).toFixed(3)})) rotateX(${pitch.toFixed(2)}deg) rotateY(${m.tiltY.toFixed(2)}deg)`;
       }
       for (let i = 0; i < COUNT; i++) {
         const offset = offsetTo(i, shown);
@@ -226,6 +243,9 @@ export const ClientShowcaseSection: React.FC = () => {
           // Titles show on side screens, not on the front one or on the far side
           const label = Math.min(1, d * 1.6) * Math.max(0, Math.min(1, 3 - d));
           card.style.setProperty('--label', label.toFixed(3));
+          // Light running round the front screen shows how long until the next film
+          const wait = m.travel || m.dragging ? 0 : (now - m.lastInput) / AUTO_MS;
+          card.style.setProperty('--wait', i === m.active ? Math.min(1, wait).toFixed(3) : '0');
         }
       }
 
@@ -239,7 +259,7 @@ export const ClientShowcaseSection: React.FC = () => {
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [inView, autoOn, reducedMotion, m]);
+  }, [inView, reducedMotion, m]);
 
   // Only the front film plays
   useEffect(() => {
@@ -264,6 +284,7 @@ export const ClientShowcaseSection: React.FC = () => {
       if (Math.abs(dx) <= Math.abs(e.shiftKey ? 0 : e.deltaY)) return;
       e.preventDefault();
       m.velocity = 0;
+      m.travel = null;
       m.target += dx / 420;
       m.lastInput = performance.now();
       window.clearTimeout(settle);
@@ -283,6 +304,7 @@ export const ClientShowcaseSection: React.FC = () => {
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     m.dragging = true;
+    m.travel = null;
     m.didDrag = false;
     m.velocity = 0;
     m.startX = m.lastX = e.clientX;
@@ -349,14 +371,9 @@ export const ClientShowcaseSection: React.FC = () => {
         role="region"
         aria-roledescription="carousel"
         aria-label="Nunnarivu.ai Portfolio Case Studies"
-        onMouseEnter={() => {
-          m.hover = true;
-        }}
         onMouseLeave={() => {
-          m.hover = false;
           m.aimX = 0;
           m.aimY = 0;
-          m.lastInput = performance.now();
         }}
         onFocus={(e) => {
           m.focus = e.target.matches(':focus-visible');
@@ -413,6 +430,7 @@ export const ClientShowcaseSection: React.FC = () => {
                   draggable={false}
                   data-card-slug={film.slug}
                   data-near={near(i)}
+                  data-front={!reducedMotion && i === active}
                   aria-label={`View case study: ${film.title}`}
                   onFocus={(e) => {
                     if (e.target.matches(':focus-visible')) goTo(i);
@@ -481,49 +499,6 @@ export const ClientShowcaseSection: React.FC = () => {
             <span>View project</span>
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
-
-          <div className={styles.controls}>
-            <button
-              type="button"
-              className={styles.control}
-              aria-label="Previous project"
-              data-testid="carousel-prev"
-              onClick={() => step(-1)}
-            >
-              <ChevronLeft size={20} aria-hidden="true" />
-            </button>
-            <div className={styles.ticks}>
-              {FILMS.map((film, i) => (
-                <button
-                  key={film.slug}
-                  type="button"
-                  className={`${styles.tick} ${i === active ? styles.tickOn : ''}`}
-                  aria-label={`Show ${film.title}`}
-                  aria-current={i === active ? 'true' : undefined}
-                  onClick={() => goTo(i)}
-                />
-              ))}
-            </div>
-            <button
-              type="button"
-              className={styles.control}
-              aria-label="Next project"
-              data-testid="carousel-next"
-              onClick={() => step(1)}
-            >
-              <ChevronRight size={20} aria-hidden="true" />
-            </button>
-            {!reducedMotion && (
-              <button
-                type="button"
-                className={styles.control}
-                aria-label={autoOn ? 'Pause automatic rotation' : 'Start automatic rotation'}
-                onClick={() => setAutoOn((v) => !v)}
-              >
-                {autoOn ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
-              </button>
-            )}
-          </div>
         </div>
       </div>
     </section>

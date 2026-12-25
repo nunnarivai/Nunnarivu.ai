@@ -25,6 +25,9 @@
 }
 
 .headerBlock {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -51,7 +54,7 @@
   place-items: center;
   perspective: calc(var(--card-w) * 2.5);
   perspective-origin: 50% 42%;
-  overflow: clip;
+  overflow-x: clip;
   cursor: grab;
   touch-action: pan-y;
   user-select: none;
@@ -214,68 +217,24 @@
   filter: brightness(1.08);
 }
 
-.controls {
-  margin-top: 26px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.control {
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid rgba(184, 167, 255, 0.34);
-  border-radius: 50%;
-  color: #eee8fa;
-  cursor: pointer;
-  transition: border-color 0.18s ease, color 0.18s ease;
-}
-
-.control:hover {
-  border-color: var(--btn-gold);
-  color: var(--btn-gold);
-}
-
-.control:focus-visible,
-.tick:focus-visible,
 .open:focus-visible {
   outline: 2px solid var(--btn-gold);
   outline-offset: 3px;
 }
 
-.ticks {
-  display: flex;
-  align-items: center;
-}
-
-.tick {
-  width: clamp(14px, 4.4vw, 26px);
-  height: 44px;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-
-.tick::before {
+/* Light that travels round the front screen while its film plays */
+.card[data-front='true']::after {
   content: '';
-  width: 4px;
-  height: 12px;
-  border-radius: 2px;
-  background: rgba(184, 167, 255, 0.42);
-  transition: height 0.3s var(--ease-out-expo), background-color 0.2s ease;
-}
-
-.tick:hover::before {
-  background: #ffffff;
-}
-
-.tickOn::before {
-  height: 28px;
-  background: var(--btn-gold);
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: clamp(2px, 0.25vw, 4px);
+  border-radius: inherit;
+  background: conic-gradient(var(--btn-gold) calc(var(--wait, 0) * 360deg), rgba(255, 255, 255, 0.16) 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
 }
 
 @media (min-width: 900px) {
